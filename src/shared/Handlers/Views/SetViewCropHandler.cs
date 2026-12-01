@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace RvtMcp.Plugin.Handlers
@@ -11,7 +12,10 @@ namespace RvtMcp.Plugin.Handlers
     {
         public string Name => "set_view_crop";
         public string Description => "Modify view crop box: toggle active/visible, set explicit bounds (mm), or fit to a list of element ids with optional padding_mm.";
-        public string ParametersSchema => @"{""type"":""object"",""properties"":{""view_id"":{""type"":""integer""},""enabled"":{""type"":""boolean""},""visible"":{""type"":""boolean""},""bounds"":{""type"":""object"",""properties"":{""min_x_mm"":{""type"":""number""},""min_y_mm"":{""type"":""number""},""min_z_mm"":{""type"":""number""},""max_x_mm"":{""type"":""number""},""max_y_mm"":{""type"":""number""},""max_z_mm"":{""type"":""number""}}},""fit_element_ids"":{""type"":""array"",""items"":{""type"":""integer""}},""padding_mm"":{""type"":""number"",""default"":100}}}";
+        // The crop box may be passed as the object itself or as JSON text (bounds_json is the older
+        // spelling), so both keys are declared and neither is typed: the handler reads the value and
+        // answers a readable failure for a wrong shape, which a strict schema check would pre-empt.
+        public string ParametersSchema => @"{""type"":""object"",""properties"":{""view_id"":{""type"":""integer""},""enabled"":{""type"":""boolean""},""visible"":{""type"":""boolean""},""bounds"":{},""bounds_json"":{},""fit_element_ids"":{""type"":""array"",""items"":{""type"":""integer""}},""padding_mm"":{""type"":""number"",""default"":100}}}";
 
         public CommandResult Execute(UIApplication app, string paramsJson)
         {
@@ -23,7 +27,17 @@ namespace RvtMcp.Plugin.Handlers
             var viewIdParam = req.Value<long?>("view_id");
             var enabled = req.Value<bool?>("enabled");
             var visible = req.Value<bool?>("visible");
-            var boundsObj = req["bounds"] as JObject;
+            JObject boundsObj;
+            try
+            {
+                boundsObj = ReadBounds(req["bounds"]) ?? ReadBounds(req["bounds_json"]);
+            }
+            catch (ArgumentException ex)
+            {
+                // A malformed bounds value is the caller's mistake, answered as a failure envelope
+                // instead of letting the exception escape as an unhandled command error.
+                return CommandResult.Fail(ex.Message);
+            }
             var fitIdsToken = req["fit_element_ids"] as JArray;
             var paddingMm = req.Value<double?>("padding_mm") ?? 100;
 
@@ -60,6 +74,27 @@ namespace RvtMcp.Plugin.Handlers
                     return CommandResult.Fail($"Failed to set view crop: {ex.Message}");
                 }
             }
+        }
+
+        /// <summary>
+        /// Reads the crop box from the object itself or from JSON text carrying the same object, so the
+        /// server tool's <c>bounds</c> object and the older <c>bounds_json</c> string both arrive here.
+        /// </summary>
+        private static JObject ReadBounds(JToken token)
+        {
+            if (token == null || token.Type == JTokenType.Null) return null;
+            if (token is JObject obj) return obj;
+            if (token.Type == JTokenType.String)
+            {
+                var text = token.Value<string>();
+                if (string.IsNullOrWhiteSpace(text)) return null;
+                try { return JObject.Parse(text); }
+                catch (JsonException ex)
+                {
+                    throw new ArgumentException("bounds must be a JSON object {min_x_mm, ...} or the same object as JSON text: " + ex.Message);
+                }
+            }
+            throw new ArgumentException("bounds must be a JSON object {min_x_mm, ...} or the same object as JSON text.");
         }
 
         private static BoundingBoxXYZ BuildExplicitBox(JObject bounds)

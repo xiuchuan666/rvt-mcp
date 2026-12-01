@@ -66,12 +66,82 @@ namespace RvtMcp.Tests
         }
 
         [Fact]
-        public void Validate_NonCanonicalPath_Rejected()
+        public void Validate_PathWithAnEmptySegment_Rejected()
         {
-            // E.g. lowercase drive letter or extra slashes on Windows
-            var nonCanonical = PathAllowlist.TempDirectory.ToLowerInvariant() + @"\\test.png";
+            // A doubled separator is a typo: normalizing it silently would write somewhere unnamed.
+            var nonCanonical = PathAllowlist.TempDirectory.TrimEnd('\\') + @"\\test.png";
             var err = CaptureOutputPath.Validate(nonCanonical);
             Assert.Contains("must be canonical", err);
+        }
+
+        [Fact]
+        public void A_forward_slash_path_is_the_same_path_as_its_backslash_form()
+        {
+            // Reported from Revit 2027.4: "C:/Users/.../acc-test.png" was refused as non-canonical.
+            var temp = PathAllowlist.TempDirectory.TrimEnd('\\');
+            var forward = temp.Replace('\\', '/') + "/acc-test.png";
+            var backslash = temp + @"\acc-test.png";
+
+            Assert.Null(CaptureOutputPath.Validate(forward));
+            Assert.True(CaptureOutputPath.TryResolve(forward, out var resolved, out _));
+            Assert.Equal(Path.GetFullPath(backslash), resolved);
+        }
+
+        [Fact]
+        public void A_bare_file_name_resolves_into_the_captures_folder()
+        {
+            // Reported from Revit 2027.4: "JT-ACC-01.png" was refused although GetFullPath agreed with it.
+            Assert.True(CaptureOutputPath.TryResolve("JT-ACC-01.png", out var resolved, out var error));
+            Assert.Null(error);
+            Assert.Equal(Path.Combine(PathAllowlist.CapturesDirectory, "JT-ACC-01.png"), resolved);
+            Assert.Null(CaptureOutputPath.Validate("JT-ACC-01.png"));
+        }
+
+        [Fact]
+        public void A_bare_file_name_cannot_escape_the_captures_folder()
+        {
+            var err = CaptureOutputPath.Validate(@"..\escape.png");
+            Assert.Equal("output_path cannot contain '..'.", err);
+        }
+
+        [Theory]
+        // Escapes consumed by a JSON reader turn \r \v \t \f \0 into control characters.
+        [InlineData("C:\\Users\\Administrator\\AppData\\Local\\Bimwright\rvt-mcp\\captures\\acc02.png", "control characters")]
+        [InlineData("C:\\Users\\Administrator\\AppData\\Local\\Temp\tcc-test2.png", "control characters")]
+        // A path with every backslash dropped reads as a drive-relative path.
+        [InlineData("C:UsersAdministratorAppDataLocalTempacc-test2.png", "drive-relative")]
+        public void A_path_whose_separators_were_lost_says_so_instead_of_echoing_it_back(string path, string expected)
+        {
+            var err = CaptureOutputPath.Validate(path);
+
+            Assert.Contains(expected, err);
+            Assert.Contains("double every backslash", err);
+            // The old behavior echoed the mangled path as a "Did you mean" suggestion.
+            Assert.DoesNotContain("Did you mean", err);
+        }
+
+        [Fact]
+        public void A_normal_absolute_path_is_never_reported_as_having_lost_its_separators()
+        {
+            Assert.Null(CaptureOutputPath.SeparatorLossHint(Path.Combine(PathAllowlist.TempDirectory, "view.png")));
+            Assert.Null(CaptureOutputPath.SeparatorLossHint(@"Q:\Out\plan.png"));
+            Assert.Null(CaptureOutputPath.SeparatorLossHint("C:/Users/me/view.png"));
+        }
+
+        [Fact]
+        public void A_path_outside_the_allowed_roots_is_still_refused_after_normalization()
+        {
+            // Normalizing must not widen the allowed set: a resolved bare name or forward-slash path
+            // still has to land inside %TEMP%, captures or a configured root.
+            var outside = @"C:\Windows\System32\test.png";
+            Assert.Contains("must be inside %TEMP%", CaptureOutputPath.Validate(outside));
+
+            var outsideForward = "C:/Windows/System32/test.png";
+            Assert.Contains("must be inside %TEMP%", CaptureOutputPath.Validate(outsideForward));
+
+            var roots = new[] { @"Q:\Out" };
+            Assert.Null(CaptureOutputPath.Validate("Q:/Out/views/plan.png", roots));
+            Assert.Contains("must be inside %TEMP%", CaptureOutputPath.Validate("Q:/Elsewhere/plan.png", roots));
         }
 
         [Fact]
@@ -144,7 +214,7 @@ namespace RvtMcp.Tests
         }
 
         [Fact]
-        public void Validate_extra_root_keeps_the_traversal_and_canonical_checks()
+        public void Validate_extra_root_keeps_the_traversal_and_empty_segment_checks()
         {
             var roots = new[] { @"Q:\Out" };
             Assert.Contains("cannot contain '..'", CaptureOutputPath.Validate(@"Q:\Out\..\Windows\plan.png", roots));

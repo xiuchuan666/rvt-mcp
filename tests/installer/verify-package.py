@@ -87,6 +87,17 @@ def repo_json(relative):
     return json.loads((REPO / relative).read_text(encoding="utf-8-sig"))
 
 
+def expected_tool_counts():
+    """Return (bare-default, all) tool counts from the committed snapshots.
+
+    Both come from tests/RvtMcp.Tests/Golden so the smoke test cannot disagree with
+    the server, the READMEs or ToolCountDocumentationTests about either count.
+    """
+    golden = "tests/RvtMcp.Tests/Golden/"
+    return (repo_json(golden + "tools-list-default.json")["tool_count"],
+            repo_json(golden + "tools-list.json")["tool_count"])
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("zip", type=Path)
@@ -145,8 +156,8 @@ def main():
     if args.live_2027:
         env = None
     report["profileMode"] = "real-profile-live-opt-in" if args.live_2027 else "disposable-package-only"
-    all_count = repo_json("tests/RvtMcp.Tests/Golden/tools-list.json")["tool_count"]
-    for mode, flags, expected in (("default", ["--toolsets", "query,create,view,meta"], 63),
+    default_count, all_count = expected_tool_counts()
+    for mode, flags, expected in (("default", ["--toolsets", "query,create,view,meta"], default_count),
                                   ("all", ["--toolsets", "all"], all_count)):
         client = Client(exe, package.parent / f"smoke-{mode}-stderr.log", flags + ["--target", "2027"], env)
         try:

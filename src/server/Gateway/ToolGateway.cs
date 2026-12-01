@@ -181,6 +181,14 @@ namespace RvtMcp.Server
             catch (Exception ex) { return $"Error: {ex.Message}"; }
         }
 
+        /// <summary>
+        /// A tool shell's own input rejection. Shape and type checks run inside the tool, so the agent
+        /// receives a failure envelope it can read (<c>success:false</c> plus the reason) instead of the
+        /// MCP SDK's bare "An error occurred invoking ..." or an "Error: ..." line that hides the cause.
+        /// </summary>
+        internal static string Reject(string error) =>
+            new JObject { ["success"] = false, ["error"] = error }.ToString(Formatting.None);
+
         internal static JObject CaptureHistory(JObject response, ChangeHistoryRequest request, bool recordContext = true)
         {
             if (request == null) return null;

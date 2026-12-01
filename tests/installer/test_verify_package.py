@@ -1,5 +1,6 @@
 """Host-free verification guard tests; fixtures contain no real ZIP/server/profile data."""
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,6 +69,15 @@ class ChecksumSidecarTests(unittest.TestCase):
     def test_missing_sidecar_rejects(self):
         with self.assertRaises(FileNotFoundError):
             verify_checksum_sidecar(self.package, self.sha256)
+
+
+class ToolCountSourceTests(unittest.TestCase):
+    def test_expected_counts_come_from_the_committed_goldens(self):
+        default_count, all_count = verifier.expected_tool_counts()
+        golden = verifier.REPO / 'tests' / 'RvtMcp.Tests' / 'Golden'
+        self.assertEqual(default_count, json.loads((golden / 'tools-list-default.json').read_text(encoding='utf-8-sig'))['tool_count'])
+        self.assertEqual(all_count, json.loads((golden / 'tools-list.json').read_text(encoding='utf-8-sig'))['tool_count'])
+        self.assertGreater(all_count, default_count)
 
 
 class ArchivePathTests(unittest.TestCase):

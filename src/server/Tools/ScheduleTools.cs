@@ -1,6 +1,6 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using ModelContextProtocol.Server;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace RvtMcp.Server
@@ -67,14 +67,92 @@ namespace RvtMcp.Server
                 return new { scheduleId, scheduleName, fieldRef = parsedFieldRef, changes = parsedChanges };
             });
 
-        [McpServerTool(Name = "revit_apply_schedule_filter_sort", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Replace schedule filters and settings; restore them with Revit Undo. Partially update a schedule's filters, sort/group, and settings. filters/sortGroup replace only when supplied; omitted sections are preserved. Call revit_survey_change_impact first and read back the result.")]
-        public static async Task<string> ApplyScheduleFilterSort(long? scheduleId = null, string scheduleName = "", string filters = null, string sortGroup = null, string settings = null)
-            => await ToolGateway.CallWithParamsAsync("apply_schedule_filter_sort", () =>
+        [McpServerTool(Name = "revit_apply_schedule_filter_sort", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Replace schedule filters and settings; restore them with Revit Undo. Partially update a schedule's filters, sort/group, and settings. filters/sortGroup replace only when supplied; omitted sections are preserved. filters and sortGroup accept a JSON array either as a real array or as JSON text; settings accepts a JSON object either way. A wrong shape returns {\"success\":false,\"error\":...}. Call revit_survey_change_impact first and read back the result.")]
+        public static async Task<string> ApplyScheduleFilterSort(long? scheduleId = null, string scheduleName = "",
+            [System.ComponentModel.Description("JSON array of filter objects, e.g. [{\"fieldName\":\"Level\",\"operator\":\"equals\",\"value\":\"Level 1\"}]. Accepts a JSON array or the same array as JSON text.")] object filters = null,
+            [System.ComponentModel.Description("JSON array of sort/group objects, e.g. [{\"fieldName\":\"Number\",\"ascending\":false}]. Accepts a JSON array or the same array as JSON text.")] object sortGroup = null,
+            [System.ComponentModel.Description("JSON object of schedule settings, e.g. {\"showTitle\":true}. Accepts a JSON object or the same object as JSON text.")] object settings = null)
+        {
+            if (!JsonShape.TryGetArray(filters, "filters", out var parsedFilters, out var filtersError))
+                return ToolGateway.Reject(filtersError);
+            if (!JsonShape.TryGetArray(sortGroup, "sortGroup", out var parsedSortGroup, out var sortError))
+                return ToolGateway.Reject(sortError);
+            if (!JsonShape.TryGetObject(settings, "settings", out var parsedSettings, out var settingsError))
+                return ToolGateway.Reject(settingsError);
+
+            return await ToolGateway.CallAsync("apply_schedule_filter_sort",
+                new { scheduleId, scheduleName, filters = parsedFilters, sortGroup = parsedSortGroup, settings = parsedSettings });
+        }
+
+        [McpServerTool(Name = "revit_set_schedule_appearance", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false), System.ComponentModel.Description("Set how a schedule prints: body rowHeightMm (Revit 2024+), bodyTextSizeMm, headerTextSizeMm and titleTextSizeMm (each finds or creates a TextNoteType at that size), and columnWidths keyed by the schedule's actual field names in mm, e.g. {\"Mark\":74} (a JSON object or the same object as JSON text). Sizes are JSON numbers; numeric text such as \"6\" is rejected with a readable error. Every value is read back before the call reports success: rowHeightMm is the height Revit actually renders, which can exceed the request when the text needs more room, and rowHeightRequestedMm echoes the request. Changes are model edits; restore the previous values with Revit Undo.")]
+        public static async Task<string> SetScheduleAppearance(
+            long? scheduleId = null, string scheduleName = "",
+            [System.ComponentModel.Description("Body row height in mm. A JSON number, not numeric text. Revit 2024+ only; the response reports the rendered height, which may be larger than the request.")] object rowHeightMm = null,
+            [System.ComponentModel.Description("Body text size in mm. A JSON number, not numeric text.")] object bodyTextSizeMm = null,
+            [System.ComponentModel.Description("Column header text size in mm. A JSON number, not numeric text.")] object headerTextSizeMm = null,
+            [System.ComponentModel.Description("Schedule title text size in mm. A JSON number, not numeric text.")] object titleTextSizeMm = null,
+            [System.ComponentModel.Description("JSON object of schedule field name to width in millimeters, e.g. {\"Mark\":74,\"Volume\":40}. Accepts a JSON object or the same object as JSON text. Field names are the schedule's own (localized) column names; an unknown name fails the whole call and lists the available fields.")] object columnWidths = null)
+        {
+            if (!JsonShape.TryGetNumber(rowHeightMm, "rowHeightMm", out var parsedRowHeight, out var rowHeightError))
+                return ToolGateway.Reject(rowHeightError);
+            if (!JsonShape.TryGetNumber(bodyTextSizeMm, "bodyTextSizeMm", out var parsedBodyText, out var bodyTextError))
+                return ToolGateway.Reject(bodyTextError);
+            if (!JsonShape.TryGetNumber(headerTextSizeMm, "headerTextSizeMm", out var parsedHeaderText, out var headerTextError))
+                return ToolGateway.Reject(headerTextError);
+            if (!JsonShape.TryGetNumber(titleTextSizeMm, "titleTextSizeMm", out var parsedTitleText, out var titleTextError))
+                return ToolGateway.Reject(titleTextError);
+            if (!JsonShape.TryGetObject(columnWidths, "columnWidths", out var parsedColumnWidths, out var columnWidthsError))
+                return ToolGateway.Reject(columnWidthsError);
+
+            return await ToolGateway.CallAsync("set_schedule_appearance", new
             {
-                var parsedFilters = string.IsNullOrWhiteSpace(filters) ? null : JArray.Parse(filters);
-                var parsedSortGroup = string.IsNullOrWhiteSpace(sortGroup) ? null : JArray.Parse(sortGroup);
-                var parsedSettings = string.IsNullOrWhiteSpace(settings) ? null : JObject.Parse(settings);
-                return new { scheduleId, scheduleName, filters = parsedFilters, sortGroup = parsedSortGroup, settings = parsedSettings };
+                scheduleId,
+                scheduleName,
+                rowHeightMm = parsedRowHeight,
+                bodyTextSizeMm = parsedBodyText,
+                headerTextSizeMm = parsedHeaderText,
+                titleTextSizeMm = parsedTitleText,
+                columnWidths = parsedColumnWidths
             });
+        }
+
+        [McpServerTool(Name = "revit_split_schedule", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Split one schedule across sheets by body rows: pass rowCounts (per-segment row counts that add up to the schedule's current body row count), or rowsPerSegment + segmentCount (the last segment takes the remainder), or merge=true to merge every segment back into one. rowCounts is a JSON array of integers (not JSON text); the counts are JSON numbers, not numeric text. A wrong shape returns {\"success\":false,\"error\":...}. Returns each segment's row count and on-sheet height in mm, computed from the height Revit actually renders; with merge=true the single segment reports every body row. Place a segment with revit_place_schedule_on_sheet. Splitting and merging are model edits; Revit Undo restores the previous layout.")]
+        public static async Task<string> SplitSchedule(long? scheduleId = null, string scheduleName = "",
+            [System.ComponentModel.Description("Per-segment body row counts, e.g. [12,12,8]. Must sum to the schedule's current body row count. Cannot be combined with rowsPerSegment/segmentCount. A JSON array of integers, not a string.")] object rowCounts = null,
+            [System.ComponentModel.Description("Rows in each segment except the last. A JSON integer, not numeric text.")] object rowsPerSegment = null,
+            [System.ComponentModel.Description("How many segments to create (at least 2). A JSON integer, not numeric text.")] object segmentCount = null,
+            [System.ComponentModel.Description("true merges every segment back into one. A JSON boolean, not the text \"true\".")] object merge = null)
+        {
+            if (!JsonShape.TryGetArray(rowCounts, "rowCounts", out var parsedRowCounts, out var rowCountsError, acceptJsonString: false))
+                return ToolGateway.Reject(rowCountsError);
+
+            var counts = new List<int>();
+            if (parsedRowCounts != null)
+            {
+                for (var i = 0; i < parsedRowCounts.Count; i++)
+                {
+                    if (!JsonShape.TryGetInteger(parsedRowCounts[i], "rowCounts[" + i + "]", out var count, out var countError))
+                        return ToolGateway.Reject(countError);
+                    counts.Add(count!.Value);
+                }
+            }
+
+            if (!JsonShape.TryGetInteger(rowsPerSegment, "rowsPerSegment", out var parsedRowsPerSegment, out var rowsPerSegmentError))
+                return ToolGateway.Reject(rowsPerSegmentError);
+            if (!JsonShape.TryGetInteger(segmentCount, "segmentCount", out var parsedSegmentCount, out var segmentCountError))
+                return ToolGateway.Reject(segmentCountError);
+            if (!JsonShape.TryGetBoolean(merge, "merge", out var parsedMerge, out var mergeError))
+                return ToolGateway.Reject(mergeError);
+
+            return await ToolGateway.CallAsync("split_schedule", new
+            {
+                scheduleId,
+                scheduleName,
+                rowCounts = parsedRowCounts == null ? null : counts.ToArray(),
+                rowsPerSegment = parsedRowsPerSegment,
+                segmentCount = parsedSegmentCount,
+                merge = parsedMerge ?? false
+            });
+        }
     }
 }

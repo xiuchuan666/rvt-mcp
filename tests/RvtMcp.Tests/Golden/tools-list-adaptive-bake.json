@@ -1,6 +1,6 @@
 {
   "generated_by": "ToolsListSnapshotTests",
-  "tool_count": 262,
+  "tool_count": 264,
   "tools": [
     {
       "name": "revit_accept_bake_suggestion",
@@ -468,12 +468,12 @@
     },
     {
       "name": "revit_apply_schedule_filter_sort",
-      "description_hash": "sha256:d640563d806a0c19abdca35bc6a5215bd2ddafe0ad297299001fd8d945982236",
+      "description_hash": "sha256:08fb92c76f5e9b8c8570287a18149c0b95c04452951e870157308670b3d292b5",
       "inputSchema": {
         "properties": {
           "filters": {
-            "description": "",
-            "type": "String"
+            "description": "JSON array of filter objects, e.g. [{\"fieldName\":\"Level\",\"operator\":\"equals\",\"value\":\"Level 1\"}]. Accepts a JSON array or the same array as JSON text.",
+            "type": "Object"
           },
           "scheduleId": {
             "description": "",
@@ -484,12 +484,12 @@
             "type": "String"
           },
           "settings": {
-            "description": "",
-            "type": "String"
+            "description": "JSON object of schedule settings, e.g. {\"showTitle\":true}. Accepts a JSON object or the same object as JSON text.",
+            "type": "Object"
           },
           "sortGroup": {
-            "description": "",
-            "type": "String"
+            "description": "JSON array of sort/group objects, e.g. [{\"fieldName\":\"Number\",\"ascending\":false}]. Accepts a JSON array or the same array as JSON text.",
+            "type": "Object"
           }
         },
         "required": [],
@@ -6615,7 +6615,7 @@
     },
     {
       "name": "revit_place_schedule_on_sheet",
-      "description_hash": "sha256:d4059864b1e5adc8c756ca3c2f506173699d024d30718fd7b3f300b8af4f504d",
+      "description_hash": "sha256:347aaee726da635f100fc9defadfe3c5be5d4cf4f2840c2edb6a06ee6666604c",
       "inputSchema": {
         "properties": {
           "scheduleId": {
@@ -6625,6 +6625,10 @@
           "scheduleName": {
             "description": "",
             "type": "String"
+          },
+          "segmentIndex": {
+            "description": "Zero-based index of the split segment to place. A JSON integer, not numeric text.",
+            "type": "Object"
           },
           "sheetId": {
             "description": "",
@@ -8013,6 +8017,50 @@
       }
     },
     {
+      "name": "revit_set_schedule_appearance",
+      "description_hash": "sha256:294a7ad311e577eae458bb9254378df7d34dfe256970e7314b1f90c2f4af83ce",
+      "inputSchema": {
+        "properties": {
+          "bodyTextSizeMm": {
+            "description": "Body text size in mm. A JSON number, not numeric text.",
+            "type": "Object"
+          },
+          "columnWidths": {
+            "description": "JSON object of schedule field name to width in millimeters, e.g. {\"Mark\":74,\"Volume\":40}. Accepts a JSON object or the same object as JSON text. Field names are the schedule's own (localized) column names; an unknown name fails the whole call and lists the available fields.",
+            "type": "Object"
+          },
+          "headerTextSizeMm": {
+            "description": "Column header text size in mm. A JSON number, not numeric text.",
+            "type": "Object"
+          },
+          "rowHeightMm": {
+            "description": "Body row height in mm. A JSON number, not numeric text. Revit 2024+ only; the response reports the rendered height, which may be larger than the request.",
+            "type": "Object"
+          },
+          "scheduleId": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "scheduleName": {
+            "description": "",
+            "type": "String"
+          },
+          "titleTextSizeMm": {
+            "description": "Schedule title text size in mm. A JSON number, not numeric text.",
+            "type": "Object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "revit_set_structural_load",
       "description_hash": "sha256:c8fe1bdb17ef4a7f60d8c635217270c3abfef545a3573acf612d7997dc75554d",
       "inputSchema": {
@@ -8489,6 +8537,46 @@
         "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_split_schedule",
+      "description_hash": "sha256:fff881e527bf1f7ff43ed30e417b3d963db7999855eef942d42737e1af121a56",
+      "inputSchema": {
+        "properties": {
+          "merge": {
+            "description": "true merges every segment back into one. A JSON boolean, not the text \"true\".",
+            "type": "Object"
+          },
+          "rowCounts": {
+            "description": "Per-segment body row counts, e.g. [12,12,8]. Must sum to the schedule's current body row count. Cannot be combined with rowsPerSegment/segmentCount. A JSON array of integers, not a string.",
+            "type": "Object"
+          },
+          "rowsPerSegment": {
+            "description": "Rows in each segment except the last. A JSON integer, not numeric text.",
+            "type": "Object"
+          },
+          "scheduleId": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "scheduleName": {
+            "description": "",
+            "type": "String"
+          },
+          "segmentCount": {
+            "description": "How many segments to create (at least 2). A JSON integer, not numeric text.",
+            "type": "Object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {

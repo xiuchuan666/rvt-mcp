@@ -1,0 +1,2099 @@
+{
+  "generated_by": "ToolsListSnapshotTests",
+  "tool_count": 64,
+  "tools": [
+    {
+      "name": "revit_activate_view",
+      "description_hash": "sha256:a60a5da6ca8c580bc123589529a8e2e0e1938e77773b866e9d1fc1e820f06cbe",
+      "inputSchema": {
+        "properties": {
+          "view_id": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "view_name": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_ai_element_filter",
+      "description_hash": "sha256:56fd2753da5f39da133abcbc63db7db14c0c3323c2c92768341eb25940825ded",
+      "inputSchema": {
+        "properties": {
+          "category": {
+            "description": "",
+            "type": "String"
+          },
+          "limit": {
+            "description": "",
+            "type": "Int32"
+          },
+          "operator": {
+            "description": "",
+            "type": "String"
+          },
+          "parameterName": {
+            "description": "",
+            "type": "String"
+          },
+          "parameterValue": {
+            "description": "",
+            "type": "String"
+          },
+          "select": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "viewSpecific": {
+            "description": "",
+            "type": "Nullable`1"
+          }
+        },
+        "required": [
+          "category"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_analyze_model_statistics",
+      "description_hash": "sha256:5599cd0e09a4f45766640b0445a201ee5b460c011122714d3797b30f74bd8b91",
+      "inputSchema": {
+        "properties": {
+          "maxElements": {
+            "description": "",
+            "type": "Nullable`1"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_analyze_sheet_layout",
+      "description_hash": "sha256:48c711ed8d256422abc69fe1a8bf1efdabc8bbadc8d1a30410037d1ad68340f8",
+      "inputSchema": {
+        "properties": {
+          "maxViewports": {
+            "description": "",
+            "type": "Int32"
+          },
+          "sheetId": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "sheetNumber": {
+            "description": "",
+            "type": "String"
+          },
+          "startViewport": {
+            "description": "",
+            "type": "Int32"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_analyze_usage_patterns",
+      "description_hash": "sha256:d86528af14a64d23894246839416c04d66148ef904c3456842f1d2bd29f01f96",
+      "inputSchema": {
+        "properties": {
+          "days": {
+            "description": "",
+            "type": "Int32"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_batch_execute",
+      "description_hash": "sha256:580c595b110aee530249fa4aa03af8d8fc86b485f6130e5b79638ea6e87aa59a",
+      "inputSchema": {
+        "properties": {
+          "commands": {
+            "description": "",
+            "type": "String"
+          },
+          "continueOnError": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "output": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "commands"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_capture_view_image",
+      "description_hash": "sha256:9778dd39180fe3cd740edf50dfac2632860c09e6003b3d6957b4222fb8ddb254",
+      "inputSchema": {
+        "properties": {
+          "image_format": {
+            "description": "",
+            "type": "String"
+          },
+          "output_path": {
+            "description": "",
+            "type": "String"
+          },
+          "pixel_size": {
+            "description": "",
+            "type": "Int32"
+          },
+          "view_id": {
+            "description": "",
+            "type": "Nullable`1"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_camera_view",
+      "description_hash": "sha256:0bd0472dfc37944160d27dd676adf53f81064c2ce7ecc41c35ad31a8f37ec055",
+      "inputSchema": {
+        "properties": {
+          "eye": {
+            "description": "",
+            "type": "Double[]"
+          },
+          "far_clip": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          },
+          "target": {
+            "description": "",
+            "type": "Double[]"
+          },
+          "up": {
+            "description": "",
+            "type": "Double[]"
+          }
+        },
+        "required": [
+          "name",
+          "eye",
+          "target"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_grid",
+      "description_hash": "sha256:a06f0e4e3cb999ec49a59b5972e1da3c8fef9888061fb8f3f0d04b17dc11ee1c",
+      "inputSchema": {
+        "properties": {
+          "endX": {
+            "description": "",
+            "type": "Double"
+          },
+          "endY": {
+            "description": "",
+            "type": "Double"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          },
+          "startX": {
+            "description": "",
+            "type": "Double"
+          },
+          "startY": {
+            "description": "",
+            "type": "Double"
+          }
+        },
+        "required": [
+          "startX",
+          "startY",
+          "endX",
+          "endY"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_group_from_elements",
+      "description_hash": "sha256:d6f74d8f06fe7534f2841d10c150745981810b9bb8df8e8cf2848583ab442afa",
+      "inputSchema": {
+        "properties": {
+          "elementIds": {
+            "description": "",
+            "type": "Int64[]"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "elementIds"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_level",
+      "description_hash": "sha256:8770b0c685c8d8eed8a1aa42c83bfe7322f20bf9f87d38ea5096b55c3fc7fb21",
+      "inputSchema": {
+        "properties": {
+          "elevation": {
+            "description": "",
+            "type": "Double"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "elevation"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_line_based_element",
+      "description_hash": "sha256:8e284db35c140e33e2f159548f371ef203d066156daf4bdce7b9d3506f12a135",
+      "inputSchema": {
+        "properties": {
+          "elementType": {
+            "description": "",
+            "type": "String"
+          },
+          "endX": {
+            "description": "",
+            "type": "Double"
+          },
+          "endY": {
+            "description": "",
+            "type": "Double"
+          },
+          "height": {
+            "description": "",
+            "type": "Double"
+          },
+          "level": {
+            "description": "",
+            "type": "String"
+          },
+          "startX": {
+            "description": "",
+            "type": "Double"
+          },
+          "startY": {
+            "description": "",
+            "type": "Double"
+          },
+          "typeId": {
+            "description": "",
+            "type": "Nullable`1"
+          }
+        },
+        "required": [
+          "elementType",
+          "startX",
+          "startY",
+          "endX",
+          "endY"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_point_based_element",
+      "description_hash": "sha256:a9f11245f5a6b439be95bdaad4590f7621723ab7bf382e51bac6d9e41224b543",
+      "inputSchema": {
+        "properties": {
+          "host_id": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "level": {
+            "description": "",
+            "type": "String"
+          },
+          "reference_direction_x": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "reference_direction_y": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "reference_direction_z": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "reference_plane_id": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "reference_plane_name": {
+            "description": "",
+            "type": "String"
+          },
+          "rotation_degrees": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "typeId": {
+            "description": "",
+            "type": "Int64"
+          },
+          "x": {
+            "description": "",
+            "type": "Double"
+          },
+          "y": {
+            "description": "",
+            "type": "Double"
+          },
+          "z": {
+            "description": "",
+            "type": "Double"
+          }
+        },
+        "required": [
+          "typeId",
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_reference_plane",
+      "description_hash": "sha256:34aa8ad174486def7149ff8bbfd596965ee78c38a1a9703cfeedf36a1b5d76e0",
+      "inputSchema": {
+        "properties": {
+          "bubbleLengthMm": {
+            "description": "",
+            "type": "Double"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          },
+          "normalX": {
+            "description": "",
+            "type": "Double"
+          },
+          "normalY": {
+            "description": "",
+            "type": "Double"
+          },
+          "normalZ": {
+            "description": "",
+            "type": "Double"
+          },
+          "originX": {
+            "description": "",
+            "type": "Double"
+          },
+          "originY": {
+            "description": "",
+            "type": "Double"
+          },
+          "originZ": {
+            "description": "",
+            "type": "Double"
+          },
+          "xDirectionX": {
+            "description": "",
+            "type": "Double"
+          },
+          "xDirectionY": {
+            "description": "",
+            "type": "Double"
+          },
+          "xDirectionZ": {
+            "description": "",
+            "type": "Double"
+          }
+        },
+        "required": [
+          "name",
+          "originX",
+          "originY",
+          "originZ",
+          "xDirectionX",
+          "xDirectionY",
+          "xDirectionZ",
+          "normalX",
+          "normalY",
+          "normalZ"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_room",
+      "description_hash": "sha256:f15f2e5216437884632f19288d8da893a5276ea64966c9f7f26273d980c74d3b",
+      "inputSchema": {
+        "properties": {
+          "level": {
+            "description": "",
+            "type": "String"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          },
+          "number": {
+            "description": "",
+            "type": "String"
+          },
+          "x": {
+            "description": "",
+            "type": "Double"
+          },
+          "y": {
+            "description": "",
+            "type": "Double"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_surface_based_element",
+      "description_hash": "sha256:5dfc916eb449d5a66dea6534e426331dc38e03631d8ca09c1ca1b5894d28c7f4",
+      "inputSchema": {
+        "properties": {
+          "elementType": {
+            "description": "",
+            "type": "String"
+          },
+          "level": {
+            "description": "",
+            "type": "String"
+          },
+          "points": {
+            "description": "",
+            "type": "String"
+          },
+          "typeId": {
+            "description": "",
+            "type": "Nullable`1"
+          }
+        },
+        "required": [
+          "elementType",
+          "points"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_create_view",
+      "description_hash": "sha256:bcc590bdce1dbc29bf85cff12fe3f0d96eb0852d8c7c849b54086731bed74a06",
+      "inputSchema": {
+        "properties": {
+          "level": {
+            "description": "",
+            "type": "String"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          },
+          "viewType": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "viewType"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_delete_code_module",
+      "description_hash": "sha256:614c7bf87181dffe6e2497c4fc0f14f77993c8965f4d9fdaade8a21440569254",
+      "inputSchema": {
+        "properties": {
+          "expected_hash": {
+            "description": "",
+            "type": "String"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "name",
+          "expected_hash"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_describe_api",
+      "description_hash": "sha256:42c0b9fe55ecba0cd0648a70c453a656d50674dd795e19eda0dca141ca3a5538",
+      "inputSchema": {
+        "properties": {
+          "member": {
+            "description": "",
+            "type": "String"
+          },
+          "type": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_assembly_members",
+      "description_hash": "sha256:e5dd53d9fad1c3810fcc69e9a20f2e1c2af690aac8c10b3856cd054850275694",
+      "inputSchema": {
+        "properties": {
+          "assemblyId": {
+            "description": "",
+            "type": "Int64"
+          },
+          "maxResults": {
+            "description": "",
+            "type": "Int32"
+          },
+          "startIndex": {
+            "description": "",
+            "type": "Int32"
+          }
+        },
+        "required": [
+          "assemblyId"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_available_family_types",
+      "description_hash": "sha256:4eaabc3c965944f4fe91542ed2721efdeac18547b35bbc9c5a6a22e2e1608a59",
+      "inputSchema": {
+        "properties": {
+          "category": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_change_records",
+      "description_hash": "sha256:c10899565b25911901dc720d9837a3210dafecc7c1118abadf39839add64d434",
+      "inputSchema": {
+        "properties": {
+          "afterModelKey": {
+            "description": "",
+            "type": "String"
+          },
+          "elementId": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "from": {
+            "description": "",
+            "type": "String"
+          },
+          "limit": {
+            "description": "",
+            "type": "Int32"
+          },
+          "listModels": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "modelKey": {
+            "description": "",
+            "type": "String"
+          },
+          "uniqueId": {
+            "description": "",
+            "type": "String"
+          },
+          "until": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_current_target",
+      "description_hash": "sha256:480820b624c70ed5eb99fcb5f6fd57c53aeeef1b2ceb4569e204e7e9d4b8002e",
+      "inputSchema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_current_view_info",
+      "description_hash": "sha256:0a403c65e38c6e5550e2849ce43a09bfa36a1c02816fe18665eebb9d5ee9fe61",
+      "inputSchema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_document_state",
+      "description_hash": "sha256:3d91f99c37c20ff6d96db2944623b1074dd50b4d54cf17f26e4ca3ecb2436fe6",
+      "inputSchema": {
+        "properties": {
+          "scope": {
+            "description": "active (default) or all; all excludes documents loaded only as Revit links.",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_element_details",
+      "description_hash": "sha256:97689bdf27eab2986f99b3bcb8bcf069d24ffc4e4e96ded4fae1b233a483113f",
+      "inputSchema": {
+        "properties": {
+          "elementIds": {
+            "description": "",
+            "type": "Int64[]"
+          }
+        },
+        "required": [
+          "elementIds"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_element_parameters",
+      "description_hash": "sha256:96e898b948dfb9ec0c2471aabb08e15a95a30d7d7d25f917b881208154995b28",
+      "inputSchema": {
+        "properties": {
+          "elementIds": {
+            "description": "",
+            "type": "Int64[]"
+          },
+          "includeReadOnly": {
+            "description": "",
+            "type": "Boolean"
+          }
+        },
+        "required": [
+          "elementIds"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_element_relationships",
+      "description_hash": "sha256:5a9341adeb89fe5b500ed317ec3aadfef8641d60c51e019bbe9db42709607e0b",
+      "inputSchema": {
+        "properties": {
+          "elementIds": {
+            "description": "",
+            "type": "Int64[]"
+          },
+          "includeDependents": {
+            "description": "",
+            "type": "Boolean"
+          }
+        },
+        "required": [
+          "elementIds"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_failure_records",
+      "description_hash": "sha256:fe86346c10128e4685e867f1440737fe388d579cf526866eea7fd838444c7117",
+      "inputSchema": {
+        "properties": {
+          "cursor": {
+            "description": "",
+            "type": "String"
+          },
+          "elementId": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "from": {
+            "description": "",
+            "type": "String"
+          },
+          "incidentId": {
+            "description": "",
+            "type": "String"
+          },
+          "includeDetails": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "limit": {
+            "description": "",
+            "type": "Int32"
+          },
+          "modelScopeKey": {
+            "description": "",
+            "type": "String"
+          },
+          "operationId": {
+            "description": "",
+            "type": "String"
+          },
+          "state": {
+            "description": "",
+            "type": "String"
+          },
+          "until": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_group_members",
+      "description_hash": "sha256:ce9b2a7bb98613bb0907e19ff4e2407f866cda6aad9aac710d814f2871a8f67c",
+      "inputSchema": {
+        "properties": {
+          "groupId": {
+            "description": "",
+            "type": "Int64"
+          },
+          "maxResults": {
+            "description": "",
+            "type": "Int32"
+          },
+          "startIndex": {
+            "description": "",
+            "type": "Int32"
+          }
+        },
+        "required": [
+          "groupId"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_material_quantities",
+      "description_hash": "sha256:4d9ebfa25ee1cf77935bba7720c3f219574062bd0f2b5c0247239c4eff95d017",
+      "inputSchema": {
+        "properties": {
+          "category": {
+            "description": "",
+            "type": "String"
+          },
+          "materialNameFilter": {
+            "description": "",
+            "type": "String"
+          },
+          "maxResults": {
+            "description": "",
+            "type": "Int32"
+          },
+          "startIndex": {
+            "description": "",
+            "type": "Int32"
+          }
+        },
+        "required": [
+          "category"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_operation_status",
+      "description_hash": "sha256:c9437f7ddfbd3291fc2ae4ccd3c7badabbec9b34e4f1807311edf087b02c78af",
+      "inputSchema": {
+        "properties": {
+          "operationId": {
+            "description": "",
+            "type": "String"
+          },
+          "waitSeconds": {
+            "description": "",
+            "type": "Int32"
+          }
+        },
+        "required": [
+          "operationId"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_report_history",
+      "description_hash": "sha256:e93d262571cdb42fbe7b3ba49651b5625243d55f0568c1863c82673fa8d521f6",
+      "inputSchema": {
+        "properties": {
+          "call_limit": {
+            "description": "",
+            "type": "Int32"
+          },
+          "call_offset": {
+            "description": "",
+            "type": "Int32"
+          },
+          "element_limit": {
+            "description": "",
+            "type": "Int32"
+          },
+          "element_offset": {
+            "description": "",
+            "type": "Int32"
+          },
+          "report_id": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "report_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_selected_elements",
+      "description_hash": "sha256:73aa3cd743e7007514f44f23de746e5d68c47e9f38266a0c07fdbf2b4ab964bb",
+      "inputSchema": {
+        "properties": {
+          "maxResults": {
+            "description": "",
+            "type": "Int32"
+          },
+          "startIndex": {
+            "description": "",
+            "type": "Int32"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_get_type_parameters",
+      "description_hash": "sha256:93e9f704411dcd0be3cee9d9981f9324fefbc69e0ffd92543d8d4444e53961b0",
+      "inputSchema": {
+        "properties": {
+          "elementIds": {
+            "description": "",
+            "type": "Int64[]"
+          },
+          "typeIds": {
+            "description": "",
+            "type": "Int64[]"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_health",
+      "description_hash": "sha256:66ec12a955fa8cd81cf383afdac2519c5c2bcab91872a90b8ee170d6497845ee",
+      "inputSchema": {
+        "properties": {
+          "cancellationToken": {
+            "description": "",
+            "type": "CancellationToken"
+          },
+          "check_updates": {
+            "description": "",
+            "type": "Boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_list_assemblies",
+      "description_hash": "sha256:ada120c7d9bef092b91d77ecffd3cac21aab3d9620ac36795a7c083253b69c8f",
+      "inputSchema": {
+        "properties": {
+          "includeMembers": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "maxMembersPerAssembly": {
+            "description": "",
+            "type": "Int32"
+          },
+          "maxResults": {
+            "description": "",
+            "type": "Int32"
+          },
+          "startIndex": {
+            "description": "",
+            "type": "Int32"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_list_available_targets",
+      "description_hash": "sha256:63ff9c0778da28c286a34179745d7447b3105525f255f680447f4469bd27c31f",
+      "inputSchema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_list_code_modules",
+      "description_hash": "sha256:107ea691c58efa279453f0897e19ecb7e88cd7729b154c420e75a56d850b8f6c",
+      "inputSchema": {
+        "properties": {
+          "include_code": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "limit": {
+            "description": "",
+            "type": "Int32"
+          },
+          "name_filter": {
+            "description": "",
+            "type": "String"
+          },
+          "start_index": {
+            "description": "",
+            "type": "Int32"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_list_groups",
+      "description_hash": "sha256:b3038b22bda6463192402c78de7c90747ebd8834f1b43d34d5358bfce2027232",
+      "inputSchema": {
+        "properties": {
+          "groupKind": {
+            "description": "",
+            "type": "String"
+          },
+          "includeMembers": {
+            "description": "",
+            "type": "Boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_list_project_parameters",
+      "description_hash": "sha256:0c4ead8ca3fa79434ec49d4ca9aa889b93d766ca86280b2bcc3f7d6bccf03d7f",
+      "inputSchema": {
+        "properties": {
+          "includeCategories": {
+            "description": "",
+            "type": "Boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_list_recent_models",
+      "description_hash": "sha256:f4c087683fed2359ea610cc62b4017e308f414592c191e2a76fcdc4b225f578d",
+      "inputSchema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_list_worksets",
+      "description_hash": "sha256:b2e193098efad475fa4ab841a6caef62b64a4d402553e1f29992421ab212d0bf",
+      "inputSchema": {
+        "properties": {
+          "includeElementCounts": {
+            "description": "",
+            "type": "Boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_lookup_message",
+      "description_hash": "sha256:77eb14aa090898a6c55c10c6353a3b65a9939a43ee8860ed0e0d3b045155281d",
+      "inputSchema": {
+        "properties": {
+          "code": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_open_model",
+      "description_hash": "sha256:947d8f59c1978795cc932c624adf451404cecf6f30e81de546aa60e66b588ef7",
+      "inputSchema": {
+        "properties": {
+          "activate": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "audit": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "path": {
+            "description": "",
+            "type": "String"
+          },
+          "timeout_seconds": {
+            "description": "",
+            "type": "Int32"
+          },
+          "worksets": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_place_view_on_sheet",
+      "description_hash": "sha256:0e9622216bd325c69acc39d76824c06aa1d2e045c7c57ff08144d9d21eb6fe88",
+      "inputSchema": {
+        "properties": {
+          "sheetId": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "sheetName": {
+            "description": "",
+            "type": "String"
+          },
+          "sheetNumber": {
+            "description": "",
+            "type": "String"
+          },
+          "viewId": {
+            "description": "",
+            "type": "Int64"
+          },
+          "xMm": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "yMm": {
+            "description": "",
+            "type": "Nullable`1"
+          }
+        },
+        "required": [
+          "viewId"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_purge_unused",
+      "description_hash": "sha256:21677c03706ad14c1c6cded2e4147903abae19f6269b8b752a658402e26fdd0f",
+      "inputSchema": {
+        "properties": {
+          "dry_run": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "limit": {
+            "description": "",
+            "type": "Int32"
+          },
+          "targets": {
+            "description": "",
+            "type": "String[]"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_record_change",
+      "description_hash": "sha256:3f60be621280bd43ed1e879e5d3d772f56e1fd483df97faebe0cded3d3b8c39e",
+      "inputSchema": {
+        "properties": {
+          "alternativesJson": {
+            "description": "",
+            "type": "String"
+          },
+          "callIds": {
+            "description": "",
+            "type": "String"
+          },
+          "goal": {
+            "description": "",
+            "type": "String"
+          },
+          "modelKey": {
+            "description": "",
+            "type": "String"
+          },
+          "reason": {
+            "description": "",
+            "type": "String"
+          },
+          "remainingWorkJson": {
+            "description": "",
+            "type": "String"
+          },
+          "requestText": {
+            "description": "",
+            "type": "String"
+          },
+          "selectedOption": {
+            "description": "",
+            "type": "String"
+          },
+          "surveyJson": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "modelKey",
+          "callIds",
+          "requestText",
+          "goal"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_report_task_result",
+      "description_hash": "sha256:f4403281342d1fab5fe757cf90ee058c0ab50a67628b35f2f9baf3007d2c38fb",
+      "inputSchema": {
+        "properties": {
+          "body": {
+            "description": "",
+            "type": "String"
+          },
+          "call_ids": {
+            "description": "",
+            "type": "String"
+          },
+          "outcome": {
+            "description": "",
+            "type": "String"
+          },
+          "summary": {
+            "description": "",
+            "type": "String"
+          },
+          "task_id": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "task_id",
+          "outcome",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_resolve_history_identity",
+      "description_hash": "sha256:ea66c9bb4e49884027837440155269b90680513fd5b3eae459b98cd15a6edf95",
+      "inputSchema": {
+        "properties": {
+          "decision": {
+            "description": "",
+            "type": "String"
+          },
+          "reason": {
+            "description": "",
+            "type": "String"
+          },
+          "sourceModelKey": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "sourceModelKey",
+          "decision",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_save_code_module",
+      "description_hash": "sha256:9736419e3126571672091bca3c30b3a694ea165fa270200d0b980c872cb613b8",
+      "inputSchema": {
+        "properties": {
+          "code": {
+            "description": "",
+            "type": "String"
+          },
+          "description": {
+            "description": "",
+            "type": "String"
+          },
+          "expected_hash": {
+            "description": "",
+            "type": "String"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          },
+          "requires": {
+            "description": "",
+            "type": "String[]"
+          }
+        },
+        "required": [
+          "name",
+          "code"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_send_code_to_revit",
+      "description_hash": "sha256:490e42ce64ef2f19caa9aad87b180ffb9dbedc6ebcb467844b1e4594472e2e15",
+      "inputSchema": {
+        "properties": {
+          "code": {
+            "description": "C# body with return (no closing }) and optional helper types, or full public static McpDynamicScript.Run(UIApplication[, JObject]). Body globals: UIApplication app, nullable UIDocument uidoc and Document doc (null at Revit Home), plus JObject data when supplied. Return JSON-safe DTOs, never raw Revit API objects. Body imports: System, System.Linq, System.Collections.Generic, Autodesk.Revit.DB (+ Architecture, Electrical, Mechanical, Plumbing, Structure), Autodesk.Revit.UI; plus Newtonsoft.Json.Linq with data and RvtMcp.Plugin with result_contract=task_v1. Full source should declare its own usings. Wrap writes in Transaction/StairsEditScope with RvtMcp.Plugin.SafeFailuresPreprocessor: unapproved failures roll back that transaction, not earlier commits or file writes. Use revit_describe_api to inspect Revit API types.",
+            "type": "String"
+          },
+          "compile_only": {
+            "description": "Validate syntax and compilation without executing against Revit (default false).",
+            "type": "Boolean"
+          },
+          "data": {
+            "description": "Optional JSON object bound as JObject data for literals, coordinates, and lists so code stays reusable.",
+            "type": "Dictionary`2"
+          },
+          "modules": {
+            "description": "Optional saved code-module names (from revit_list_code_modules) compiled alongside the script for shared helpers.",
+            "type": "String[]"
+          },
+          "result_contract": {
+            "description": "legacy (default) or task_v1 (uses McpTaskResult.Pass/Fail structured contract).",
+            "type": "String"
+          },
+          "usage_context": {
+            "description": "Execution context label for diagnostics: project, test, or unknown (default unknown).",
+            "type": "String"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "revit_set_dialog_answers",
+      "description_hash": "sha256:a1dc74a746e7003a29b29797a618229c37ed04525930420b57e38d84c8d8c77b",
+      "inputSchema": {
+        "properties": {
+          "answers": {
+            "description": "",
+            "type": "String"
+          },
+          "clear": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "scope": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_set_project_info",
+      "description_hash": "sha256:004708efdbc35332d0f22f1449bcabcde63458e6088a43cb868775eb349ea2d2",
+      "inputSchema": {
+        "properties": {
+          "address": {
+            "description": "",
+            "type": "String"
+          },
+          "client_name": {
+            "description": "",
+            "type": "String"
+          },
+          "issue_date": {
+            "description": "",
+            "type": "String"
+          },
+          "name": {
+            "description": "",
+            "type": "String"
+          },
+          "number": {
+            "description": "",
+            "type": "String"
+          },
+          "status": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_set_view_crop",
+      "description_hash": "sha256:a836b19016d35e41981ead83f3191595cbe5557fa220ea80de87d8d9b4ed49a0",
+      "inputSchema": {
+        "properties": {
+          "bounds_json": {
+            "description": "",
+            "type": "String"
+          },
+          "enabled": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "fit_element_ids": {
+            "description": "",
+            "type": "Int64[]"
+          },
+          "padding_mm": {
+            "description": "",
+            "type": "Double"
+          },
+          "view_id": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "visible": {
+            "description": "",
+            "type": "Nullable`1"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_set_view_orientation",
+      "description_hash": "sha256:27da5fcb99f33de97a52ec38f6a7117f308875187ec1ae615a87388d708a9f26",
+      "inputSchema": {
+        "properties": {
+          "eye": {
+            "description": "",
+            "type": "Double[]"
+          },
+          "fit": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "perspective": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "target": {
+            "description": "",
+            "type": "Double[]"
+          },
+          "up": {
+            "description": "",
+            "type": "Double[]"
+          },
+          "view_id": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "view_name": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "eye",
+          "target"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_set_view_scale",
+      "description_hash": "sha256:94a7594fc07a607082b6149012df2bdf593f470863d943f5665750fe28a2d524",
+      "inputSchema": {
+        "properties": {
+          "scale": {
+            "description": "",
+            "type": "Int32"
+          },
+          "view_id": {
+            "description": "",
+            "type": "Nullable`1"
+          }
+        },
+        "required": [
+          "scale"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_set_view_style",
+      "description_hash": "sha256:16c61ea816e9a38bfc8e5beff13173a18aa5834761734de568a5c95df3d75c70",
+      "inputSchema": {
+        "properties": {
+          "detail_level": {
+            "description": "",
+            "type": "String"
+          },
+          "display_style": {
+            "description": "",
+            "type": "String"
+          },
+          "view_id": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "view_name": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "revit_show_element_in_view",
+      "description_hash": "sha256:cd2523ef2a14d8b325c1d77c0f836bbd15aefd384a9a331bb0240af20964c180",
+      "inputSchema": {
+        "properties": {
+          "activate_view": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "element_ids": {
+            "description": "",
+            "type": "Int64[]"
+          },
+          "select": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "view_id": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "zoom": {
+            "description": "",
+            "type": "Boolean"
+          }
+        },
+        "required": [
+          "element_ids"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_show_issue",
+      "description_hash": "sha256:aa819daec8b03a8478041bdfe159815de7d5c1ef9708cc8e1d8b43e0481a5554",
+      "inputSchema": {
+        "properties": {
+          "action": {
+            "description": "",
+            "type": "String"
+          },
+          "incidentId": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "incidentId"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_show_message",
+      "description_hash": "sha256:f69243bec8b7e37b7676b739ee1498dd37b97cf1567757502136736e79ac48f4",
+      "inputSchema": {
+        "properties": {
+          "echoMessage": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "maxEchoChars": {
+            "description": "",
+            "type": "Int32"
+          },
+          "message": {
+            "description": "",
+            "type": "String"
+          },
+          "title": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_show_report",
+      "description_hash": "sha256:1bf08de4ea3b4c3d88cccf4861632762a3d6bd53d49438435c7a6e1db14b942e",
+      "inputSchema": {
+        "properties": {
+          "report_id": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "report_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_survey_change_impact",
+      "description_hash": "sha256:1c1f8caa1c335eb1d31251c60295f1e04f9dc4388777237d3464e17689a6d407",
+      "inputSchema": {
+        "properties": {
+          "budgetMs": {
+            "description": "Soft elapsed-time budget, 1-30000 ms. Stops between native API calls; cannot preempt a native call.",
+            "type": "Int32"
+          },
+          "changeKind": {
+            "description": "instance|type|unknown. Type means editing a type definition; assigning a different type to instances is instance.",
+            "type": "String"
+          },
+          "depth": {
+            "description": "1 or 2. Depth2 expands type/group/join/physical-connector neighbors only.",
+            "type": "Int32"
+          },
+          "elementIds": {
+            "description": "1-25 active-document element IDs; never an implicit whole-model scope.",
+            "type": "Int64[]"
+          },
+          "maxGraphNodes": {
+            "description": "Distinct discovered-node cap per relation and propagation scope, 1-20000.",
+            "type": "Int32"
+          },
+          "maxIdsPerRelation": {
+            "description": "Returned ID/evidence preview cap per group, 1-200; counts remain independent of this cap.",
+            "type": "Int32"
+          },
+          "maxScannedElements": {
+            "description": "Shared scan-work cap, 1-200000; exhausted coverage remains partial.",
+            "type": "Int32"
+          },
+          "maxViews": {
+            "description": "0-100. Default 0 skips view/schedule iteration. Set a positive value only for an explicitly scoped presentation survey.",
+            "type": "Int32"
+          },
+          "phaseId": {
+            "description": "Optional explicit phase ID (0 can be valid); otherwise use a valid active-view phase, never the last project phase.",
+            "type": "Nullable`1"
+          },
+          "proximityPaddingMm": {
+            "description": "Bounding-box candidate padding in millimeters, 0-10000; this is not clash detection.",
+            "type": "Double"
+          },
+          "scopeThreshold": {
+            "description": "Required scope threshold agreed for this request, 1-200000. Counts target/propagation candidates, not predicted modifications. No fixed default.",
+            "type": "Int32"
+          },
+          "viewIds": {
+            "description": "Optional IDs of up to 100 views within viewScope. Does not implicitly enable view scanning.",
+            "type": "Int64[]"
+          },
+          "viewScope": {
+            "description": "sheets|all; applies only when maxViews > 0.",
+            "type": "String"
+          }
+        },
+        "required": [
+          "elementIds",
+          "scopeThreshold"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "revit_switch_target",
+      "description_hash": "sha256:123242b6d288ff3140f34f670e261da347fef876f7ce6bf80c75608ba1852aea",
+      "inputSchema": {
+        "properties": {
+          "expectedDocumentId": {
+            "description": "",
+            "type": "String"
+          },
+          "rebind": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "verify": {
+            "description": "",
+            "type": "Boolean"
+          },
+          "version": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    }
+  ]
+}

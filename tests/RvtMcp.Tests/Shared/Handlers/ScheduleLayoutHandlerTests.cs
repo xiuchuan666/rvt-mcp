@@ -233,6 +233,19 @@ public class ScheduleLayoutHandlerTests
     }
 
     [Fact]
+    public void Split_points_a_whole_schedule_placement_at_segment_zero()
+    {
+        // A schedule placed before the split would otherwise keep drawing every row beside the
+        // new segments, as Revit does for an unsplit instance (SegmentIndex -1).
+        var result = Probe.Value("split_remaps_placed_instance");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        Assert.Equal(1, result["data"]!.Value<int>("remapped_instances"));
+        Assert.Equal(1, result.Value<int>("instances"));
+        Assert.Equal(0, result["instanceSegments"]![0].Value<int>());
+    }
+
+    [Fact]
     public void Split_refuses_row_counts_that_do_not_add_up()    {
         var result = Probe.Value("split_mismatch");
 
@@ -309,6 +322,20 @@ public class ScheduleLayoutHandlerTests
         Assert.Contains("did not commit", result.Value<string>("error"));
         // The transaction rolled back, so the schedule is still one segment.
         Assert.Equal(1, result.Value<int>("segments"));
+    }
+
+    [Fact]
+    public void Place_passes_minus_one_for_an_unsplit_schedule_and_reports_zero()
+    {
+        // Revit rejects segment 0 in ScheduleSheetInstance.Create while the schedule is unsplit; the
+        // whole schedule is stored as segment -1.
+        var result = Probe.Value("place_unsplit");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        Assert.True(result["data"]!.Value<bool>("placed"));
+        Assert.Equal(0, result["data"]!.Value<int>("segmentIndex"));
+        Assert.Equal(1, result.Value<int>("instances"));
+        Assert.Equal(-1, result["instanceSegments"]![0].Value<int>());
     }
 
     [Fact]

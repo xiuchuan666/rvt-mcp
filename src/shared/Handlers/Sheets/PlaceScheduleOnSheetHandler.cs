@@ -140,8 +140,11 @@ namespace RvtMcp.Plugin.Handlers
 
             var point = new XYZ(xMm.Value / 304.8, yMm.Value / 304.8, 0);
 
-            // An unsplit schedule is segment 0; Revit also treats -1 as the whole schedule.
-            var effectiveSegmentIndex = segmentCount == 1 ? 0 : segmentIndex;
+            // An unsplit schedule is the whole schedule, which Revit stores as segment -1; passing 0
+            // to ScheduleSheetInstance.Create on an unsplit schedule throws "not a valid segment
+            // index". The response still reports 0, the index a caller can pass back.
+            var effectiveSegmentIndex = segmentCount == 1 ? -1 : segmentIndex;
+            var reportedSegmentIndex = segmentCount == 1 ? 0 : segmentIndex;
 
             using (var tx = new Transaction(doc, "RvtMcp: place schedule on sheet"))
             {
@@ -161,7 +164,7 @@ namespace RvtMcp.Plugin.Handlers
                             schedule_id = RevitCompat.GetId(schedule.Id),
                             schedule_name = schedule.Name,
                             schedule_instance_id = RevitCompat.GetId(existing.Id),
-                            segmentIndex = effectiveSegmentIndex,
+                            segmentIndex = reportedSegmentIndex,
                             segmentCount,
                             point = new { x_mm = xMm.Value, y_mm = yMm.Value },
                             error = (string)null
@@ -184,7 +187,7 @@ namespace RvtMcp.Plugin.Handlers
                         schedule_id = RevitCompat.GetId(schedule.Id),
                         schedule_name = schedule.Name,
                         schedule_instance_id = RevitCompat.GetId(instance.Id),
-                        segmentIndex = effectiveSegmentIndex,
+                        segmentIndex = reportedSegmentIndex,
                         segmentCount,
                         point = new { x_mm = xMm.Value, y_mm = yMm.Value },
                         error = (string)null
@@ -197,7 +200,7 @@ namespace RvtMcp.Plugin.Handlers
                     {
                         placed = false,
                         already_present = false,
-                        segmentIndex = effectiveSegmentIndex,
+                        segmentIndex = reportedSegmentIndex,
                         segmentCount,
                         error = ex.Message
                     });

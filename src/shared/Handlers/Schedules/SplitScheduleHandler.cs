@@ -126,6 +126,8 @@ namespace RvtMcp.Plugin.Handlers
                 return CommandResult.Fail("The schedule's body row height could not be measured, so segment heights cannot be planned. " +
                                           "Set a row height with revit_set_schedule_appearance first, or split it in the Revit UI.");
 
+            var remappedInstances = 0;
+
             using (var tx = new Transaction(doc, "RvtMcp: split schedule"))
             {
                 tx.Start();
@@ -175,6 +177,12 @@ namespace RvtMcp.Plugin.Handlers
                                                    " requested. Nothing was kept; try a different row distribution.");
                     }
 
+                    // A schedule placed before the split keeps SegmentIndex -1, which draws the
+                    // whole schedule next to the new segments. Revit's UI shows the placed schedule
+                    // as segment 0; do the same.
+                    if (rowCounts != null)
+                        remappedInstances = RemapWholeScheduleInstances(doc, schedule);
+
                     if (tx.Commit() != TransactionStatus.Committed)
                         return CommandResult.Fail("Revit did not commit the transaction; the split was not applied.");
                 }
@@ -214,11 +222,37 @@ namespace RvtMcp.Plugin.Handlers
                 merged = merge,
                 segmentCount = count,
                 totalRows = totalRows,
+                remapped_instances = remappedInstances,
                 rowHeightMm = Math.Round(ScheduleLayoutContract.ToMillimeters(rowHeightFeet), 1),
                 segments = segments.ToArray(),
                 warnings = warnings.ToArray(),
                 error = (string)null
             });
+        }
+
+        /// <summary>
+        /// Points instances that still show the whole schedule at segment 0, so a schedule placed
+        /// before the split keeps one segment instead of drawing every row beside the new ones.
+        /// Returns how many instances changed.
+        /// </summary>
+        private static int RemapWholeScheduleInstances(Document doc, ViewSchedule schedule)
+        {
+            var scheduleId = RevitCompat.GetId(schedule.Id);
+            var remapped = 0;
+            foreach (var instance in new FilteredElementCollector(doc)
+                         .OfClass(typeof(ScheduleSheetInstance)).Cast<ScheduleSheetInstance>())
+            {
+                try
+                {
+                    if (instance.IsTitleblockRevisionSchedule) continue;
+                    if (RevitCompat.GetId(instance.ScheduleId) != scheduleId) continue;
+                    if (instance.SegmentIndex >= 0) continue;
+                    instance.SegmentIndex = 0;
+                    remapped++;
+                }
+                catch { }
+            }
+            return remapped;
         }
 
         /// <summary>Merges adjacent segments until one remains. No-op when the schedule is unsplit.</summary>

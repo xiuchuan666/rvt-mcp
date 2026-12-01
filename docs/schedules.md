@@ -157,14 +157,20 @@ enlarged the rows; planning against the request would under-size every segment.
 When Revit reports no rendered rows and no row height is available, the call
 fails instead of guessing; when a row height but no rendered rows is available,
 the title + header + rows × row height estimate is used and the response warns.
-A schedule filtered by sheet cannot be split. The whole layout change runs in one
-transaction, so a failure never leaves a half-split schedule.
+A schedule filtered by sheet cannot be split. A schedule already placed on a
+sheet is remapped: an instance that showed the whole schedule (`SegmentIndex`
+-1) now shows segment 0, the way Revit's UI splits a placed schedule, and the
+response reports how many instances changed in `remapped_instances`. The whole
+layout change runs in one transaction, so a failure never leaves a half-split
+schedule.
 
 `revit_place_schedule_on_sheet` takes an optional `segmentIndex` (default 0) for
-a split schedule and returns `segmentIndex` and `segmentCount`. An index beyond
-the split fails and names how many segments exist. Placing the same schedule
-segment on the same sheet twice returns the existing `schedule_instance_id`
-instead of creating a duplicate.
+a split schedule and returns `segmentIndex` and `segmentCount`. An unsplit
+schedule is placed whole: Revit stores it as segment -1 and rejects segment 0 in
+`ScheduleSheetInstance.Create`, so the handler passes -1 and still reports
+`segmentIndex` 0. An index beyond the split fails and names how many segments
+exist. Placing the same schedule segment on the same sheet twice returns the
+existing `schedule_instance_id` instead of creating a duplicate.
 
 Real-machine acceptance for all three tools is the project owner's. These five
 defects — argument shapes failing inside the SDK, a row-height readback that

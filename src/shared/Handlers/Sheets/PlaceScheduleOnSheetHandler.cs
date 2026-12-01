@@ -8,8 +8,11 @@ namespace RvtMcp.Plugin.Handlers
 {
     public class PlaceScheduleOnSheetHandler : IRevitCommand
     {
+        // A move must land within this many mm of the request, or it did not hold.
+        private const double MoveToleranceMm = 0.05;
+
         public string Name => "place_schedule_on_sheet";
-        public string Description => "Place a schedule on a sheet using sheet paper coordinates in millimeters";
+        public string Description => "Place a schedule on a sheet using sheet paper coordinates in millimeters, or move it when it is already there";
 
         public string ParametersSchema => @"{
   ""type"": ""object"",
@@ -155,20 +158,7 @@ namespace RvtMcp.Plugin.Handlers
                     if (existing != null)
                     {
                         if (tx.HasStarted()) tx.RollBack();
-                        return CommandResult.Ok(new
-                        {
-                            placed = false,
-                            already_present = true,
-                            sheet_id = RevitCompat.GetId(sheet.Id),
-                            sheet_number = sheet.SheetNumber,
-                            schedule_id = RevitCompat.GetId(schedule.Id),
-                            schedule_name = schedule.Name,
-                            schedule_instance_id = RevitCompat.GetId(existing.Id),
-                            segmentIndex = reportedSegmentIndex,
-                            segmentCount,
-                            point = new { x_mm = xMm.Value, y_mm = yMm.Value },
-                            error = (string)null
-                        });
+                        return MoveExistingInstance(doc, sheet, schedule, existing, reportedSegmentIndex, segmentCount, xMm.Value, yMm.Value);
                     }
 
                     var instance = ScheduleSheetInstance.Create(doc, sheet.Id, schedule.Id, point, effectiveSegmentIndex);
@@ -206,6 +196,111 @@ namespace RvtMcp.Plugin.Handlers
                     });
                 }
             }
+        }
+
+        /// <summary>
+        /// Moves an already-placed schedule segment to the requested sheet point and reports the point
+        /// before and after. The committed transaction is not trusted: the read-back decides, as
+        /// place_view_on_sheet does for a viewport.
+        /// </summary>
+        private static CommandResult MoveExistingInstance(
+            Document doc, ViewSheet sheet, ViewSchedule schedule, ScheduleSheetInstance instance,
+            int reportedSegmentIndex, int segmentCount, double xMm, double yMm)
+        {
+            var instanceId = RevitCompat.GetId(instance.Id);
+            var target = new XYZ(xMm / 304.8, yMm / 304.8, 0);
+
+            XYZ before;
+            try
+            {
+                before = instance.Point;
+            }
+            catch (Exception ex)
+            {
+                return CommandResult.Fail("Could not read placed schedule instance " + instanceId + ": " + ex.Message);
+            }
+
+            var beforeMm = new { x_mm = Math.Round(before.X * 304.8, 1), y_mm = Math.Round(before.Y * 304.8, 1) };
+            var requestedMm = new { x_mm = Math.Round(xMm, 1), y_mm = Math.Round(yMm, 1) };
+            var errorMm = Math.Max(Math.Abs(before.X - target.X), Math.Abs(before.Y - target.Y)) * 304.8;
+
+            if (errorMm > MoveToleranceMm)
+            {
+                using (var tx = new Transaction(doc, "MCP: Move schedule on sheet"))
+                {
+                    tx.Start();
+                    try
+                    {
+                        instance.Point = target;
+                        if (tx.Commit() != TransactionStatus.Committed)
+                            return CommandResult.Fail("Revit did not commit the transaction; the schedule was not moved.");
+                    }
+                    catch (Exception ex)
+                    {
+                        if (tx.HasStarted()) tx.RollBack();
+                        return CommandResult.Fail("Could not move schedule instance " + instanceId + "; nothing was changed: " + ex.Message);
+                    }
+                }
+
+                XYZ after;
+                try
+                {
+                    after = instance.Point;
+                }
+                catch (Exception ex)
+                {
+                    return CommandResult.Fail("Revit moved schedule instance " + instanceId + " but its new point could not be read back: " + ex.Message);
+                }
+
+                var afterMm = new { x_mm = Math.Round(after.X * 304.8, 1), y_mm = Math.Round(after.Y * 304.8, 1) };
+                var afterErrorMm = Math.Max(Math.Abs(after.X - target.X), Math.Abs(after.Y - target.Y)) * 304.8;
+                if (afterErrorMm > MoveToleranceMm)
+                    return CommandResult.Fail(
+                        "Revit did not keep the move: schedule instance " + instanceId + " was asked for (" +
+                        requestedMm.x_mm + ", " + requestedMm.y_mm + ") mm but reads back at (" +
+                        afterMm.x_mm + ", " + afterMm.y_mm + ") mm. Check the sheet and try again.");
+
+                return CommandResult.Ok(new
+                {
+                    placed = false,
+                    already_present = true,
+                    moved = true,
+                    placement = "moved",
+                    sheet_id = RevitCompat.GetId(sheet.Id),
+                    sheet_number = sheet.SheetNumber,
+                    schedule_id = RevitCompat.GetId(schedule.Id),
+                    schedule_name = schedule.Name,
+                    schedule_instance_id = instanceId,
+                    segmentIndex = reportedSegmentIndex,
+                    segmentCount,
+                    point = afterMm,
+                    before_point_mm = beforeMm,
+                    requested_point_mm = requestedMm,
+                    position_error_mm = Math.Round(afterErrorMm, 3),
+                    error = (string)null,
+                    note = "The move is one Revit Undo step."
+                });
+            }
+
+            return CommandResult.Ok(new
+            {
+                placed = false,
+                already_present = true,
+                moved = false,
+                placement = "already_placed",
+                sheet_id = RevitCompat.GetId(sheet.Id),
+                sheet_number = sheet.SheetNumber,
+                schedule_id = RevitCompat.GetId(schedule.Id),
+                schedule_name = schedule.Name,
+                schedule_instance_id = instanceId,
+                segmentIndex = reportedSegmentIndex,
+                segmentCount,
+                point = beforeMm,
+                before_point_mm = beforeMm,
+                requested_point_mm = requestedMm,
+                error = (string)null,
+                note = "The schedule segment is already at the requested sheet point."
+            });
         }
 
         /// <summary>

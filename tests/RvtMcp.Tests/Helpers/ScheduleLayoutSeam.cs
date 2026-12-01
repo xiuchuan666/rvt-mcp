@@ -178,13 +178,15 @@ namespace Autodesk.Revit.DB
         public ElementId ScheduleId;
         public int SegmentIndex;
         public bool IsTitleblockRevisionSchedule;
+        public XYZ Point = new XYZ(0, 0, 0);
 
         public static ScheduleSheetInstance Create(Document doc, ElementId sheetId, ElementId scheduleId, XYZ point, int segmentIndex)
             => doc.Add(new ScheduleSheetInstance
             {
                 ScheduleId = scheduleId,
                 SegmentIndex = segmentIndex,
-                Owner = sheetId.IntegerValue
+                Owner = sheetId.IntegerValue,
+                Point = point
             });
     }
 
@@ -491,12 +493,25 @@ public static class Probe
                 request["segmentIndex"] = -1;
                 break;
             case "place_duplicate":
+                // Already at the requested point: nothing to move.
                 doc.Add(new ScheduleSheetInstance
                 {
                     Id = new ElementId(70),
                     ScheduleId = schedule.Id,
                     SegmentIndex = -1,
-                    Owner = sheet.Id.IntegerValue
+                    Owner = sheet.Id.IntegerValue,
+                    Point = new XYZ(100 / Mm, 50 / Mm, 0)
+                });
+                request["segmentIndex"] = 0;
+                break;
+            case "place_duplicate_moves":
+                doc.Add(new ScheduleSheetInstance
+                {
+                    Id = new ElementId(70),
+                    ScheduleId = schedule.Id,
+                    SegmentIndex = -1,
+                    Owner = sheet.Id.IntegerValue,
+                    Point = new XYZ(10 / Mm, 10 / Mm, 0)
                 });
                 request["segmentIndex"] = 0;
                 break;
@@ -517,6 +532,10 @@ public static class Probe
         json["instances"] = doc.Items.Values.Count(element => element is ScheduleSheetInstance);
         json["instanceSegments"] = JArray.FromObject(
             doc.Items.Values.OfType<ScheduleSheetInstance>().Select(instance => instance.SegmentIndex).ToArray());
+        json["instancePointsMm"] = JArray.FromObject(
+            doc.Items.Values.OfType<ScheduleSheetInstance>()
+                .Select(instance => new { x_mm = Math.Round(instance.Point.X * Mm, 1), y_mm = Math.Round(instance.Point.Y * Mm, 1) })
+                .ToArray());
         json["textTypes"] = doc.Items.Values.Count(element => element is TextNoteType);
         var schedule = doc.Items.Values.OfType<ViewSchedule>().FirstOrDefault();
         json["segments"] = schedule == null ? 0 : schedule.GetSegmentCount();

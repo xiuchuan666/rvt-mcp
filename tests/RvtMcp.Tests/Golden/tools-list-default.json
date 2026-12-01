@@ -1,6 +1,6 @@
 {
   "generated_by": "ToolsListSnapshotTests",
-  "tool_count": 64,
+  "tool_count": 65,
   "tools": [
     {
       "name": "revit_activate_view",
@@ -1728,6 +1728,42 @@
       }
     },
     {
+      "name": "revit_set_section_box",
+      "description_hash": "sha256:f8dc8fa313f31a72e85df71afb6aaabe11f7a77ea20b9933e12017079c20cdca",
+      "inputSchema": {
+        "properties": {
+          "active": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "max": {
+            "description": "",
+            "type": "Double[]"
+          },
+          "min": {
+            "description": "",
+            "type": "Double[]"
+          },
+          "view_id": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "view_name": {
+            "description": "",
+            "type": "String"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
       "name": "revit_set_view_crop",
       "description_hash": "sha256:94613ce1a113841b8bbc0d9913a78485e9ce2d3b77f1eddeb98436e421380b68",
       "inputSchema": {
@@ -1846,7 +1882,7 @@
     },
     {
       "name": "revit_set_view_style",
-      "description_hash": "sha256:16c61ea816e9a38bfc8e5beff13173a18aa5834761734de568a5c95df3d75c70",
+      "description_hash": "sha256:f21c7144ecd912bec13408075852c208c7b74dffd1fc76ae4fdb2e753591d314",
       "inputSchema": {
         "properties": {
           "detail_level": {
@@ -1856,6 +1892,18 @@
           "display_style": {
             "description": "",
             "type": "String"
+          },
+          "shadow_intensity": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "shadows_on": {
+            "description": "",
+            "type": "Nullable`1"
+          },
+          "sunlight_intensity": {
+            "description": "",
+            "type": "Nullable`1"
           },
           "view_id": {
             "description": "",

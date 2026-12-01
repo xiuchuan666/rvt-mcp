@@ -12,41 +12,7 @@ namespace RvtMcp.Plugin.Handlers
         private const double MmPerFoot = 304.8;
 
         public static View ResolveView(UIDocument uidoc, JObject request, bool threeDOnly, out string error)
-        {
-            error = null;
-            var doc = uidoc.Document;
-            var id = request.Value<long?>("view_id");
-            var name = request.Value<string>("view_name");
-            View view;
-            if (id.HasValue)
-            {
-                view = doc.GetElement(RevitCompat.ToElementId(id.Value)) as View;
-                if (view == null) error = "No view with id " + id.Value + ".";
-            }
-            else if (!string.IsNullOrWhiteSpace(name))
-            {
-                var candidates = new FilteredElementCollector(doc).OfClass(typeof(View)).Cast<View>()
-                    .Where(v => !v.IsTemplate && (!threeDOnly || v is View3D))
-                    .ToList();
-                view = candidates.FirstOrDefault(v => string.Equals(v.Name, name, StringComparison.Ordinal))
-                    ?? candidates.FirstOrDefault(v => string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase));
-                if (view == null)
-                    error = "No " + (threeDOnly ? "3D view" : "view") + " named '" + name + "'. Available: "
-                        + string.Join(", ", candidates.Select(v => v.Name).Take(30));
-            }
-            else
-            {
-                view = uidoc.ActiveView;
-                if (view == null) error = "No active view; pass view_id or view_name.";
-            }
-
-            if (view != null && view.IsTemplate)
-            {
-                error = "View '" + view.Name + "' is a template.";
-                view = null;
-            }
-            return view;
-        }
+            => ViewLookup.Resolve(uidoc, request, threeDOnly, out error);
 
         public static XYZ ReadPointMm(JObject request, string key, out string error)
         {

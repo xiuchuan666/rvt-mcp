@@ -19,6 +19,7 @@ namespace RvtMcp.Tests
             "revit_create_camera_view",
             "revit_create_view",
             "revit_place_view_on_sheet",
+            "revit_set_section_box",
             "revit_set_view_crop",
             "revit_set_view_orientation",
             "revit_set_view_scale",
@@ -233,6 +234,46 @@ namespace RvtMcp.Tests
             Assert.Equal(7, json.Value<long>("view_id"));
             Assert.Equal("shaded", json.Value<string>("display_style"));
             Assert.Equal("fine", json.Value<string>("detail_level"));
+        }
+
+        [Fact]
+        public async Task Set_view_style_sends_shadow_settings()
+        {
+            var sent = await Capture.Send(() => ViewTools.SetViewStyle(view_name: "Tunnel 3D", display_style: "consistent_colors",
+                shadows_on: true, sunlight_intensity: 60, shadow_intensity: 40));
+
+            Assert.Equal("set_view_style", sent.Command);
+            var json = sent.Json();
+            Assert.Equal("Tunnel 3D", json.Value<string>("view_name"));
+            Assert.True(json.Value<bool>("shadows_on"));
+            Assert.Equal(60, json.Value<int>("sunlight_intensity"));
+            Assert.Equal(40, json.Value<int>("shadow_intensity"));
+        }
+
+        [Fact]
+        public async Task Set_section_box_sends_bounds_and_active()
+        {
+            var sent = await Capture.Send(() => ViewTools.SetSectionBox(1234, "Tunnel 3D",
+                new double[] { -500, 0, -2000 }, new double[] { 9000, 12000, 8000 }, active: true));
+
+            Assert.Equal("set_section_box", sent.Command);
+            var json = sent.Json();
+            Assert.Equal(1234, json.Value<long>("view_id"));
+            Assert.Equal("Tunnel 3D", json.Value<string>("view_name"));
+            Assert.Equal(-500, json["min"]!.Value<double>(0));
+            Assert.Equal(8000, json["max"]!.Value<double>(2));
+            Assert.True(json.Value<bool>("active"));
+        }
+
+        [Fact]
+        public async Task Set_section_box_can_toggle_without_bounds()
+        {
+            var sent = await Capture.Send(() => ViewTools.SetSectionBox(view_id: 9, active: false));
+
+            var json = sent.Json();
+            Assert.Null(json["min"]);
+            Assert.Null(json["max"]);
+            Assert.False(json.Value<bool>("active"));
         }
     }
 }

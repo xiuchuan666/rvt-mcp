@@ -153,7 +153,7 @@ public class ViewOrientationHandlerTests
         var sources = new[]
         {
             "src/shared/Handlers/Views/SetViewOrientationHandler.cs", "src/shared/Handlers/Views/CreateCameraViewHandler.cs",
-            "src/shared/Handlers/Views/ViewPresentationSupport.cs", "src/shared/Handlers/Views/ViewOrientationMath.cs",
+            "src/shared/Handlers/Views/ViewPresentationSupport.cs", "src/shared/Handlers/Views/ViewLookup.cs", "src/shared/Handlers/Views/ViewOrientationMath.cs",
             "src/shared/Handlers/Views/SavedViewOrientationRefresh.cs", "src/shared/Infrastructure/RevitCompat.cs"
         }.Select(path => File.ReadAllText(Path.Combine(root, path))).Append(ApiSeam);
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)

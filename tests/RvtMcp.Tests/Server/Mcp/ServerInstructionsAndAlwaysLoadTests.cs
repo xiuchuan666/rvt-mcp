@@ -39,7 +39,7 @@ public sealed class ServerInstructionsAndAlwaysLoadTests
 
     private static readonly string[] SurveyHintTools =
     {
-        // Bucket A — existing-element mutators / deleters (57)
+        // Bucket A — existing-element mutators / deleters (59)
         "revit_apply_keynote_to_element",
         "revit_wipe_empty_tags",
         "revit_delete_element",
@@ -97,6 +97,8 @@ public sealed class ServerInstructionsAndAlwaysLoadTests
         "revit_set_view_orientation",
         "revit_set_view_scale",
         "revit_set_view_style",
+        "revit_set_section_box",
+        "revit_set_detail_draw_order",
         // Bucket B — compound / programmable write dispatchers (8)
         "revit_batch_execute",
         "revit_send_code_to_revit",
@@ -229,9 +231,9 @@ public sealed class ServerInstructionsAndAlwaysLoadTests
 
     // TOOL-SURVEY-HINT (BW-MCP-UPGRADE-001)
     [Fact]
-    public void Survey_hint_is_present_on_all_65_modifying_and_dispatch_tools()
+    public void Survey_hint_is_present_on_all_modifying_and_dispatch_tools()
     {
-        Assert.Equal(65, SurveyHintTools.Length);
+        Assert.Equal(67, SurveyHintTools.Length);
         var byName = AllProtocolTools().ToDictionary(t => t.Name, StringComparer.Ordinal);
 
         foreach (var name in SurveyHintTools)

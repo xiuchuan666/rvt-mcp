@@ -39,13 +39,28 @@ namespace RvtMcp.Server
                 return new { references = parsedReferences, view_id = viewId, dimension_type_id = dimensionTypeId, line = parsedLine };
             });
 
-        [McpServerTool(Name = "revit_create_filled_region", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Create a filled region element in a view. points: array of {x,y,z} point objects (mm).")]
+        [McpServerTool(Name = "revit_create_filled_region", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Create a filled region element in a view. points: array of {x,y,z} point objects (mm). Without filledRegionTypeId the first filled region type in the document is used; create a coloured solid one with revit_create_filled_region_type.")]
         public static async Task<string> CreateFilledRegion(object[] points, long? viewId = null, long? filledRegionTypeId = null)
             => await ToolGateway.CallWithParamsAsync("create_filled_region", () =>
             {
                 var parsedPoints = McpJsonInput.RequiredArray(points, nameof(points));
                 return new { points = parsedPoints, view_id = viewId, filled_region_type_id = filledRegionTypeId };
             });
+
+        [McpServerTool(Name = "revit_create_filled_region_type", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false), System.ComponentModel.Description(
+            "Create a filled region type by copying an existing one, so revit_create_filled_region can draw coloured detail areas. name must be new; r/g/b are 0-255 (default solid red 255,0,0) and set the fill colour. " +
+            "pattern_name picks an existing drafting fill pattern (for example a hatch); omit it for solid fill. The type is created unmasked with no background pattern, and the response returns type_id, the read-back colour, pattern and masking. " +
+            "Example: name='Geology - Sand', r=242, g=228, b=200, then revit_create_filled_region with filledRegionTypeId=type_id.")]
+        public static async Task<string> CreateFilledRegionType(string name, int r = 255, int g = 0, int b = 0, string patternName = null)
+            => await ToolGateway.CallAsync("create_filled_region_type", new { name, r, g, b, pattern_name = patternName });
+
+        [McpServerTool(Name = "revit_set_detail_draw_order", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description(
+            "Move detail elements (detail lines, text notes, filled regions, detail groups) forward or backward in a 2D view's draw order; restore with Revit Undo. " +
+            "operation: bring_to_front, send_to_back, bring_forward, send_backward; elementIds are the detail elements to move. View by viewId or viewName; default active view. " +
+            "Every id is checked first: an id that is not a detail element of that view fails the call and changes nothing. " +
+            "The response returns draw_order, the requested elements from back to front (the last entry draws on top). Example: elementIds=[1234,5678], operation='bring_to_front', viewId=342933. Call revit_survey_change_impact first and read back the result.")]
+        public static async Task<string> SetDetailDrawOrder(long[] elementIds, string operation, long? viewId = null, string viewName = null)
+            => await ToolGateway.CallAsync("set_detail_draw_order", new { elementIds, operation, view_id = viewId, view_name = viewName });
 
         [McpServerTool(Name = "revit_create_detail_line", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Create a detail line element in a view.")]
         public static async Task<string> CreateDetailLine(double startX, double startY, double endX, double endY, long? viewId = null, long? lineStyleId = null)

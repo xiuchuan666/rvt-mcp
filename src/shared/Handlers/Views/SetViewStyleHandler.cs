@@ -10,8 +10,8 @@ namespace RvtMcp.Plugin.Handlers
     public class SetViewStyleHandler : IRevitCommand
     {
         public string Name => "set_view_style";
-        public string Description => "Set a view's display style and detail level";
-        public string ParametersSchema => @"{""type"":""object"",""properties"":{""view_id"":{""type"":""integer""},""view_name"":{""type"":""string""},""display_style"":{""type"":""string"",""enum"":[""wireframe"",""hidden_line"",""shaded"",""shaded_edges"",""consistent_colors"",""realistic""]},""detail_level"":{""type"":""string"",""enum"":[""coarse"",""medium"",""fine""]}}}";
+        public string Description => "Set a view's display style, detail level and shading (shadows, sun and shadow intensity)";
+        public string ParametersSchema => @"{""type"":""object"",""properties"":{""view_id"":{""type"":""integer""},""view_name"":{""type"":""string""},""display_style"":{""type"":""string"",""enum"":[""wireframe"",""hidden_line"",""shaded"",""shaded_edges"",""consistent_colors"",""realistic""]},""detail_level"":{""type"":""string"",""enum"":[""coarse"",""medium"",""fine""]},""shadows_on"":{""type"":""boolean""},""sunlight_intensity"":{""type"":""integer"",""minimum"":0,""maximum"":100},""shadow_intensity"":{""type"":""integer"",""minimum"":0,""maximum"":100}}}";
 
         private static readonly Dictionary<string, DisplayStyle> Styles = new Dictionary<string, DisplayStyle>(StringComparer.OrdinalIgnoreCase)
         {
@@ -57,8 +57,23 @@ namespace RvtMcp.Plugin.Handlers
                 detail = d;
             }
 
-            if (!style.HasValue && !detail.HasValue)
-                return CommandResult.Fail("Pass display_style, detail_level or both.");
+            var shadowsOn = request.Value<bool?>("shadows_on");
+            int? sunlightIntensity = null;
+            int? shadowIntensity = null;
+            var intensityError = ReadIntensity(request, "sunlight_intensity", out sunlightIntensity)
+                                 ?? ReadIntensity(request, "shadow_intensity", out shadowIntensity);
+            if (intensityError != null)
+                return CommandResult.Fail(intensityError);
+            var hasIntensity = sunlightIntensity.HasValue;
+            var hasShadowIntensity = shadowIntensity.HasValue;
+
+            if (!style.HasValue && !detail.HasValue && !shadowsOn.HasValue && !hasIntensity && !hasShadowIntensity)
+                return CommandResult.Fail("Pass display_style, detail_level, shadows_on, sunlight_intensity, shadow_intensity, or a combination.");
+
+            var warnings = new List<string>();
+            var actualShadows = view.SunAndShadowSettings?.Visible ?? false;
+            var actualSunlight = view.SunlightIntensity;
+            var actualShadow = view.ShadowIntensity;
 
             using (var tx = new Transaction(doc, "MCP: Set view style"))
             {
@@ -67,6 +82,23 @@ namespace RvtMcp.Plugin.Handlers
                 {
                     if (style.HasValue) view.DisplayStyle = style.Value;
                     if (detail.HasValue) view.DetailLevel = detail.Value;
+                    if (shadowsOn.HasValue)
+                    {
+                        var shadowSettings = view.SunAndShadowSettings;
+                        if (shadowSettings == null)
+                        {
+                            if (tx.HasStarted()) tx.RollBack();
+                            return CommandResult.Fail("View '" + view.Name + "' has no sun and shadow settings, so shadows cannot be turned on in it.");
+                        }
+                        shadowSettings.Visible = shadowsOn.Value;
+                    }
+                    if (hasIntensity) view.SunlightIntensity = sunlightIntensity.Value;
+                    if (hasShadowIntensity) view.ShadowIntensity = shadowIntensity.Value;
+
+                    actualShadows = view.SunAndShadowSettings?.Visible ?? actualShadows;
+                    actualSunlight = view.SunlightIntensity;
+                    actualShadow = view.ShadowIntensity;
+
                     if (tx.Commit() != TransactionStatus.Committed)
                         return CommandResult.Fail("Revit did not commit the transaction; the view was not changed.");
                 }
@@ -78,13 +110,40 @@ namespace RvtMcp.Plugin.Handlers
                 }
             }
 
+            if (shadowsOn.HasValue && actualShadows != shadowsOn.Value)
+                warnings.Add("Revit 实际阴影开关为 " + (actualShadows ? "开" : "关") + "，请求 " + (shadowsOn.Value ? "开" : "关") + "。");
+            if (hasIntensity && actualSunlight != sunlightIntensity.Value)
+                warnings.Add("Revit 实际阳光强度为 " + actualSunlight + "，请求 " + sunlightIntensity.Value + "。");
+            if (hasShadowIntensity && actualShadow != shadowIntensity.Value)
+                warnings.Add("Revit 实际阴影强度为 " + actualShadow + "，请求 " + shadowIntensity.Value + "。");
+
             return CommandResult.Ok(new
             {
                 view_id = RevitCompat.GetId(view.Id),
                 view_name = view.Name,
                 display_style = NameOf(Styles, view.DisplayStyle),
-                detail_level = NameOf(DetailLevels, view.DetailLevel)
+                detail_level = NameOf(DetailLevels, view.DetailLevel),
+                shadows_on = actualShadows,
+                sunlight_intensity = actualSunlight,
+                shadow_intensity = actualShadow,
+                warnings
             });
+        }
+
+        // Sun and shadow intensity are whole percentages (0-100); a boolean, text or out-of-range
+        // number is answered with the accepted range instead of reaching the Revit property.
+        private static string ReadIntensity(JObject request, string key, out int? value)
+        {
+            value = null;
+            var token = request[key];
+            if (token == null || token.Type == JTokenType.Null) return null;
+            if (token.Type != JTokenType.Integer)
+                return key + " must be a whole number from 0 to 100.";
+            var text = token.Value<int>();
+            if (text < 0 || text > 100)
+                return key + " must be from 0 to 100; got " + text + ".";
+            value = text;
+            return null;
         }
 
         // Report values in the same words the tool accepts, so a caller can pass them straight back.

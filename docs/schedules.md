@@ -131,35 +131,56 @@ actual per-row height from `GetScheduleHeightsOnSheet().GetBodyRowHeights()`
 { "scheduleName": "Door Schedule", "merge": true }
 ```
 
-`rowCounts` must sum to the schedule's current body row count, which the error
-message reports when it does not. With `rowsPerSegment` + `segmentCount` the last
-segment takes the remainder. `merge=true` merges every segment back into one, and
-the single reported segment carries `rows` = the schedule's whole body row count
+`rowCounts` must sum to the number of **rendered data rows** the schedule shows,
+which the error message reports when it does not. Revit's `TableData` body also
+holds the column-header row and a blank row that never print, so a schedule whose
+table reports 9 rows may render 7; counting rendered rows is what keeps the split
+on the rows a reader sees. With `rowsPerSegment` + `segmentCount` the last segment
+takes the remainder. `merge=true` merges every segment back into one, and the
+single reported segment carries `rows` = the schedule's whole rendered row count
 (it used to report 0).
 
-Segment heights come from `GetScheduleHeightsOnSheet()` — title + column header +
-rows × row height — and are returned per segment in mm. The row height used is the
-one Revit actually renders, so a split after `rowHeightMm=1` on 4.68 mm rows plans
-against 4.68 mm and warns that Revit enlarged the rows; planning against the
-request would under-size every segment. When the schedule has no uniform row
-height the value is derived from its rendered rows and the response warns that
-the heights are estimates. A schedule filtered by sheet cannot be split. The whole
+Segment heights come from `GetScheduleHeightsOnSheet()`: title + column header +
+the rendered height of exactly the rows that segment shows, returned per segment
+in mm. `ViewSchedule.Split` takes one height per segment except the last, each the
+segment's own height, so the last segment is sized by the rest. Using each row's
+actual rendered height matters because a wrapped row renders taller than its
+neighbours; planning with an average height silently moves rows across the
+boundary (a [4, 5] plan on a seven-row schedule rendered 4 then 3). Each cap
+is a hair shorter than that sum (`SplitClearanceFeet`, 1e-5 ft) because Revit
+keeps a row while the row's top edge lies below the segment height, so the next
+segment's first row is never pulled in.
+
+The row height reported is the one Revit actually renders, so a split after
+`rowHeightMm=1` on 4.68 mm rows plans against 4.68 mm and warns that Revit
+enlarged the rows; planning against the request would under-size every segment.
+When Revit reports no rendered rows and no row height is available, the call
+fails instead of guessing; when a row height but no rendered rows is available,
+the title + header + rows × row height estimate is used and the response warns.
+A schedule filtered by sheet cannot be split. A schedule already placed on a
+sheet is remapped: an instance that showed the whole schedule (`SegmentIndex`
+-1) now shows segment 0, the way Revit's UI splits a placed schedule, and the
+response reports how many instances changed in `remapped_instances`. The whole
 layout change runs in one transaction, so a failure never leaves a half-split
 schedule.
 
 `revit_place_schedule_on_sheet` takes an optional `segmentIndex` (default 0) for
-a split schedule and returns `segmentIndex` and `segmentCount`. An index beyond
-the split fails and names how many segments exist. Placing the same schedule
-segment on the same sheet twice returns the existing `schedule_instance_id`
-instead of creating a duplicate.
+a split schedule and returns `segmentIndex` and `segmentCount`. An unsplit
+schedule is placed whole: Revit stores it as segment -1 and rejects segment 0 in
+`ScheduleSheetInstance.Create`, so the handler passes -1 and still reports
+`segmentIndex` 0. An index beyond the split fails and names how many segments
+exist. Placing the same schedule segment on the same sheet twice returns the
+existing `schedule_instance_id` instead of creating a duplicate.
 
-Real-machine acceptance for all three tools is the project owner's. These four
+Real-machine acceptance for all three tools is the project owner's. These five
 defects — argument shapes failing inside the SDK, a row-height readback that
 reported the request instead of what Revit renders, `merge=true` reporting 0 rows,
-and parameter type mismatches surfacing as bare SDK exceptions — were found on
-Revit 2027.4. The seam tests had missed them because they call the handlers
-directly and bypass the SDK's argument binding, so the coverage now includes
-tool-shell tests, contract tests, and `ScheduleArgumentBindingTests`, which drives
-the tools through a real `McpClient` and asserts a readable envelope for every
-wrong shape.
+parameter type mismatches surfacing as bare SDK exceptions, and a split that
+counted Revit's non-printing table rows and planned with an average row height —
+were found on Revit 2027.4. The seam tests had missed them because they call the
+handlers directly, share one row count for the table and the sheet, and bypass the
+SDK's argument binding, so the coverage now includes tool-shell tests, contract
+tests, `ScheduleArgumentBindingTests`, which drives the tools through a real
+`McpClient` and asserts a readable envelope for every wrong shape, and seam
+scenarios where the rendered rows differ from the table's row count.
 

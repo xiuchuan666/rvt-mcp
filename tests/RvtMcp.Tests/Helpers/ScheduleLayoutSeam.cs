@@ -408,6 +408,32 @@ public static class Probe
             case "split_mismatch":
                 request["rowCounts"] = new JArray(12, 12, 9);
                 break;
+            case "split_table_rows_exceed_rendered":
+                // Revit's table body also holds the column-header row and a blank row that never
+                // print, so its row count is larger than what the sheet shows.
+                schedule.Table.Body.NumberOfRows = Rows + 2;
+                request["rowCounts"] = new JArray(12, 12, 8);
+                break;
+            case "split_nonuniform_rendered_rows":
+                // Row 4 wraps onto two lines and renders 16 mm tall instead of 5 mm.
+                schedule.Heights.BodyRowHeights[4] = 16 / Mm;
+                request["rowCounts"] = new JArray(5, 27);
+                break;
+            case "split_no_rendered_rows":
+                schedule.Heights.BodyRowHeights = null;
+                request["rowCounts"] = new JArray(12, 12, 8);
+                break;
+            case "split_remaps_placed_instance":
+                // The schedule was placed while unsplit, so Revit stores segment -1 (whole schedule).
+                doc.Add(new ScheduleSheetInstance
+                {
+                    Id = new ElementId(70),
+                    ScheduleId = schedule.Id,
+                    SegmentIndex = -1,
+                    Owner = 60
+                });
+                request["rowCounts"] = new JArray(12, 12, 8);
+                break;
             case "split_rows_per_segment":
                 request["rowsPerSegment"] = 10;
                 request["segmentCount"] = 3;
@@ -455,6 +481,9 @@ public static class Probe
                 schedule.SplitHeights.Add(76 / Mm);
                 request["segmentIndex"] = 1;
                 break;
+            case "place_unsplit":
+                // An unsplit schedule is placed as the whole schedule; Revit stores segment -1.
+                break;
             case "place_out_of_range":
                 request["segmentIndex"] = 2;
                 break;
@@ -486,9 +515,13 @@ public static class Probe
         var json = JObject.FromObject(new { success = result.Success, error = result.Error, data = result.Data });
         json["transactions"] = doc.Transactions;
         json["instances"] = doc.Items.Values.Count(element => element is ScheduleSheetInstance);
+        json["instanceSegments"] = JArray.FromObject(
+            doc.Items.Values.OfType<ScheduleSheetInstance>().Select(instance => instance.SegmentIndex).ToArray());
         json["textTypes"] = doc.Items.Values.Count(element => element is TextNoteType);
         var schedule = doc.Items.Values.OfType<ViewSchedule>().FirstOrDefault();
         json["segments"] = schedule == null ? 0 : schedule.GetSegmentCount();
+        json["splitHeightsMm"] = JArray.FromObject(
+            schedule == null ? new double[0] : schedule.SplitHeights.Select(height => height * Mm).ToArray());
         return json.ToString();
     }
 }

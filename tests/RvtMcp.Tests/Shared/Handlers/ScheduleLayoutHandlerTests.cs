@@ -193,12 +193,65 @@ public class ScheduleLayoutHandlerTests
     }
 
     [Fact]
+    public void Split_counts_the_rows_revit_renders_not_the_table_body_rows()
+    {
+        // Revit's table body also holds the column-header row and a blank row that never print.
+        // Row counts must follow the sheet, or every split overruns by two rows.
+        var result = Probe.Value("split_table_rows_exceed_rendered");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        Assert.Equal(32, result["data"]!.Value<int>("totalRows"));
+        Assert.Equal(12, result["data"]!["segments"]![0].Value<int>("rows"));
+    }
+
+    [Fact]
+    public void Split_plans_each_segment_from_the_actual_height_of_its_rows()
+    {
+        // Row 4 renders 16 mm because its text wraps; an average row height would plan 52 mm as
+        // 42.7 mm and push a row into the next segment.
+        var result = Probe.Value("split_nonuniform_rendered_rows");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        var data = result["data"];
+        Assert.Equal(5, data["segments"]![0].Value<int>("rows"));
+        // 10 + 6 + 5 + 5 + 5 + 5 + 16 = 52 mm.
+        Assert.Equal(52.0, data["segments"]![0].Value<double>("heightMm"), 2);
+        // The cap Revit receives is a hair shorter so the next segment's first row stays out.
+        Assert.Equal(52.0 - 0.003048, result["splitHeightsMm"]![0].Value<double>(), 6);
+    }
+
+    [Fact]
+    public void Split_refuses_when_neither_rendered_rows_nor_a_row_height_are_available()
+    {
+        // Without rendered rows there is no way to place the boundary exactly; guessing would
+        // misallocate rows, so the call fails and names what is missing.
+        var result = Probe.Value("split_no_rendered_rows");
+
+        Assert.False(result.Value<bool>("success"));
+        Assert.Contains("could not be measured", result.Value<string>("error"));
+        Assert.Equal(0, result.Value<int>("transactions"));
+    }
+
+    [Fact]
+    public void Split_points_a_whole_schedule_placement_at_segment_zero()
+    {
+        // A schedule placed before the split would otherwise keep drawing every row beside the
+        // new segments, as Revit does for an unsplit instance (SegmentIndex -1).
+        var result = Probe.Value("split_remaps_placed_instance");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        Assert.Equal(1, result["data"]!.Value<int>("remapped_instances"));
+        Assert.Equal(1, result.Value<int>("instances"));
+        Assert.Equal(0, result["instanceSegments"]![0].Value<int>());
+    }
+
+    [Fact]
     public void Split_refuses_row_counts_that_do_not_add_up()    {
         var result = Probe.Value("split_mismatch");
 
         Assert.False(result.Value<bool>("success"));
         Assert.Contains("33 rows", result.Value<string>("error"));
-        Assert.Contains("32 body rows", result.Value<string>("error"));
+        Assert.Contains("renders 32 rows", result.Value<string>("error"));
         Assert.Equal(0, result.Value<int>("transactions"));
     }
 
@@ -269,6 +322,20 @@ public class ScheduleLayoutHandlerTests
         Assert.Contains("did not commit", result.Value<string>("error"));
         // The transaction rolled back, so the schedule is still one segment.
         Assert.Equal(1, result.Value<int>("segments"));
+    }
+
+    [Fact]
+    public void Place_passes_minus_one_for_an_unsplit_schedule_and_reports_zero()
+    {
+        // Revit rejects segment 0 in ScheduleSheetInstance.Create while the schedule is unsplit; the
+        // whole schedule is stored as segment -1.
+        var result = Probe.Value("place_unsplit");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        Assert.True(result["data"]!.Value<bool>("placed"));
+        Assert.Equal(0, result["data"]!.Value<int>("segmentIndex"));
+        Assert.Equal(1, result.Value<int>("instances"));
+        Assert.Equal(-1, result["instanceSegments"]![0].Value<int>());
     }
 
     [Fact]

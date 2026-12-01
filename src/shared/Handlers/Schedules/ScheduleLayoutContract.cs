@@ -58,8 +58,8 @@ namespace RvtMcp.Plugin.Handlers
             long sum = 0;
             for (var i = 0; i < rowCounts.Count; i++) sum += rowCounts[i];
             if (sum != totalRows)
-                return "rowCounts sums to " + sum + " rows but the schedule currently has " + totalRows +
-                       " body rows. Pass counts that add up to " + totalRows + ".";
+                return "rowCounts sums to " + sum + " rows but the schedule currently renders " + totalRows +
+                       " rows. Pass counts that add up to " + totalRows + ".";
             return null;
         }
 
@@ -92,7 +92,7 @@ namespace RvtMcp.Plugin.Handlers
             if (last <= 0)
             {
                 error = rowsPerSegment + " rows × " + (segmentCount - 1) + " full segments needs more than the " +
-                        totalRows + " body rows this schedule has. Lower rowsPerSegment or segmentCount.";
+                        totalRows + " rows this schedule renders. Lower rowsPerSegment or segmentCount.";
                 return null;
             }
             if (last > int.MaxValue)
@@ -105,12 +105,56 @@ namespace RvtMcp.Plugin.Handlers
         }
 
         /// <summary>
-        /// Height of one schedule segment on the sheet: title, column header and its body rows.
-        /// The last segment has no fixed height in Revit; this value is the expected height.
+        /// Height of one schedule segment on the sheet when every row is the same height: title,
+        /// column header and its body rows. Used only as an estimate when Revit does not report
+        /// the rendered row heights; <see cref="SegmentHeightFromRowsFeet"/> is exact.
         /// </summary>
         internal static double SegmentHeightFeet(double titleFeet, double headerFeet, int rows, double rowHeightFeet)
         {
             return titleFeet + headerFeet + rows * rowHeightFeet;
+        }
+
+        /// <summary>
+        /// Revit keeps a row in a segment while the row's top edge lies below the segment's own
+        /// height, so a segment that must show exactly these rows is a hair shorter than the sum
+        /// of their rendered heights plus title and header. Any value smaller than one row and
+        /// larger than floating-point noise works.
+        /// </summary>
+        internal const double SplitClearanceFeet = 1e-5;
+
+        /// <summary>
+        /// Exact height of a segment showing the given rendered rows: title, column header and
+        /// the actual height of each row, so a wrapped row counts for its real height.
+        /// </summary>
+        internal static double SegmentHeightFromRowsFeet(double titleFeet, double headerFeet,
+            IList<double> bodyRowHeights, int startRow, int rows)
+        {
+            if (bodyRowHeights == null) throw new ArgumentNullException(nameof(bodyRowHeights));
+            var height = titleFeet + headerFeet;
+            var end = Math.Min(startRow + rows, bodyRowHeights.Count);
+            for (var i = Math.Max(0, startRow); i < end; i++) height += bodyRowHeights[i];
+            return height;
+        }
+
+        /// <summary>
+        /// The heights <c>ViewSchedule.Split</c> takes: one per segment except the last, each the
+        /// exact height of the rows that segment shows, shortened by <see cref="SplitClearanceFeet"/>
+        /// so the first row of the next segment is never pulled in.
+        /// </summary>
+        internal static IList<double> SegmentHeightsFeet(double titleFeet, double headerFeet,
+            IList<double> bodyRowHeights, IList<int> rowCounts)
+        {
+            if (bodyRowHeights == null) throw new ArgumentNullException(nameof(bodyRowHeights));
+            if (rowCounts == null) throw new ArgumentNullException(nameof(rowCounts));
+            var heights = new List<double>();
+            var start = 0;
+            for (var i = 0; i < rowCounts.Count - 1; i++)
+            {
+                heights.Add(SegmentHeightFromRowsFeet(titleFeet, headerFeet, bodyRowHeights, start, rowCounts[i]) -
+                            SplitClearanceFeet);
+                start += rowCounts[i];
+            }
+            return heights;
         }
 
         internal static string ValidateSegmentHeight(double heightFeet, int index)

@@ -17,15 +17,16 @@ namespace RvtMcp.Plugin.Handlers
         public string Name => "split_schedule";
 
         public string Description =>
-            "Split a schedule into sheet segments by rowCounts (per-segment body rows) or rowsPerSegment + segmentCount; " +
-            "merge=true merges every segment back into one. Returns each segment's row count and height in mm. Revit Undo restores the layout.";
+            "Split a schedule into sheet segments by rendered data rows: rowCounts names each segment's rows, " +
+            "or rowsPerSegment + segmentCount; merge=true merges every segment back into one. " +
+            "Returns each segment's row count and height in mm. Revit Undo restores the layout.";
 
         public string ParametersSchema => @"{
   ""type"": ""object"",
   ""properties"": {
     ""schedule_id"": { ""type"": ""integer"" },
     ""schedule_name"": { ""type"": ""string"" },
-    ""rowCounts"": { ""type"": ""array"", ""items"": { ""type"": ""integer"" } },
+    ""rowCounts"": { ""type"": ""array"", ""items"": { ""type"": ""integer"" }, ""description"": ""Rendered data rows per segment; must sum to the schedule's rendered row count."" },
     ""rowsPerSegment"": { ""type"": ""integer"" },
     ""segmentCount"": { ""type"": ""integer"" },
     ""merge"": { ""type"": ""boolean"", ""default"": false }
@@ -85,9 +86,11 @@ namespace RvtMcp.Plugin.Handlers
             if (ScheduleLayoutTarget.IsSheetSpecific(schedule))
                 return CommandResult.Fail("A schedule filtered by sheet cannot be split or merged. Remove the sheet filter in Revit first.");
 
-            var totalRows = CountBodyRows(schedule);
+            var warnings = new List<string>();
+            var renderedRowHeights = ReadRenderedBodyRowHeights(schedule);
+            var totalRows = CountBodyRows(schedule, renderedRowHeights, warnings);
             if (totalRows < 0)
-                return CommandResult.Fail("Failed to read the schedule's body rows.");
+                return CommandResult.Fail("Failed to read the schedule's rows.");
 
             List<int> rowCounts = null;
             if (!merge)
@@ -115,9 +118,11 @@ namespace RvtMcp.Plugin.Handlers
                 }
             }
 
-            var warnings = new List<string>();
             var rowHeightFeet = MeasureRowHeight(schedule, totalRows, warnings);
-            if (rowCounts != null && rowHeightFeet <= 0)
+            var hasExactRows = renderedRowHeights != null && renderedRowHeights.Count == totalRows &&
+                               renderedRowHeights.All(height => height > 0 &&
+                                                                !double.IsNaN(height) && !double.IsInfinity(height));
+            if (rowCounts != null && rowHeightFeet <= 0 && !hasExactRows)
                 return CommandResult.Fail("The schedule's body row height could not be measured, so segment heights cannot be planned. " +
                                           "Set a row height with revit_set_schedule_appearance first, or split it in the Revit UI.");
 
@@ -130,20 +135,33 @@ namespace RvtMcp.Plugin.Handlers
 
                     if (rowCounts != null)
                     {
-                        // Revit takes the height limit of every segment except the last; the last
-                        // segment is sized by the rest of the schedule.
-                        var heights = new List<double>();
-                        for (var i = 0; i < rowCounts.Count - 1; i++)
+                        // Revit takes the height of every segment except the last; the last is sized
+                        // by the rest of the schedule. Each cap is the segment's own height, from
+                        // its title through its last row, so a wrapped row counts for its real
+                        // height instead of an average.
+                        IList<double> heights;
+                        if (hasExactRows)
                         {
-                            var height = ScheduleLayoutContract.SegmentHeightFeet(
-                                TitleHeightFeet(schedule), HeaderHeightFeet(schedule), rowCounts[i], rowHeightFeet);
-                            var heightError = ScheduleLayoutContract.ValidateSegmentHeight(height, i);
+                            heights = ScheduleLayoutContract.SegmentHeightsFeet(
+                                TitleHeightFeet(schedule), HeaderHeightFeet(schedule), renderedRowHeights, rowCounts);
+                        }
+                        else
+                        {
+                            var uniform = new List<double>();
+                            for (var i = 0; i < rowCounts.Count - 1; i++)
+                                uniform.Add(ScheduleLayoutContract.SegmentHeightFeet(
+                                    TitleHeightFeet(schedule), HeaderHeightFeet(schedule), rowCounts[i], rowHeightFeet));
+                            heights = uniform;
+                        }
+
+                        for (var i = 0; i < heights.Count; i++)
+                        {
+                            var heightError = ScheduleLayoutContract.ValidateSegmentHeight(heights[i], i);
                             if (heightError != null)
                             {
                                 if (tx.HasStarted()) tx.RollBack();
                                 return CommandResult.Fail(heightError);
                             }
-                            heights.Add(height);
                         }
 
                         schedule.Split(heights);
@@ -171,12 +189,16 @@ namespace RvtMcp.Plugin.Handlers
             var count = SafeSegmentCount(schedule);
             var titleFeet = TitleHeightFeet(schedule);
             var headerFeet = HeaderHeightFeet(schedule);
+            var startRow = 0;
             for (var i = 0; i < count; i++)
             {
                 // A split reports the rows it planned for each segment; a merge leaves one segment
                 // holding every body row, so its row count is the whole schedule's.
                 var rows = rowCounts != null && i < rowCounts.Count ? rowCounts[i] : (count == 1 ? totalRows : 0);
-                var heightFeet = ReadSegmentHeightFeet(schedule, i, titleFeet, headerFeet, rows, rowHeightFeet);
+                var heightFeet = hasExactRows
+                    ? ScheduleLayoutContract.SegmentHeightFromRowsFeet(titleFeet, headerFeet, renderedRowHeights, startRow, rows)
+                    : ReadSegmentHeightFeet(schedule, i, titleFeet, headerFeet, rows, rowHeightFeet);
+                startRow += rows;
                 segments.Add(new
                 {
                     index = i,
@@ -338,15 +360,38 @@ namespace RvtMcp.Plugin.Handlers
             catch { return 0; }
         }
 
-        /// <summary>Body rows in the rendered schedule, counted the same way revit_get_schedule_data reports them.</summary>
-        private static int CountBodyRows(ViewSchedule schedule)
+        /// <summary>
+        /// The rendered height of each body row, in schedule order. Revit's TableData body section
+        /// also carries the column-header row and a blank row that never print, so this list is the
+        /// only count of rows that actually appear on the sheet.
+        /// </summary>
+        private static IList<double> ReadRenderedBodyRowHeights(ViewSchedule schedule)
         {
+            try
+            {
+                var heights = schedule.GetScheduleHeightsOnSheet();
+                if (heights == null) return null;
+                var rows = heights.GetBodyRowHeights();
+                return rows == null ? null : rows.ToList();
+            }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// Body rows the split can place: the rendered rows when Revit reports them, otherwise the
+        /// table-data body rows (which include the non-printing header and blank rows).
+        /// </summary>
+        private static int CountBodyRows(ViewSchedule schedule, IList<double> renderedRowHeights, List<string> warnings)
+        {
+            if (renderedRowHeights != null) return renderedRowHeights.Count;
             try
             {
                 var tableData = schedule.GetTableData();
                 if (tableData == null) return -1;
                 var body = tableData.GetSectionData(SectionType.Body);
-                return body == null ? 0 : body.NumberOfRows;
+                var rows = body == null ? 0 : body.NumberOfRows;
+                warnings.Add("Revit 未报告已渲染的行高，行数按表格主体行计（其中包含表头与空行），分段高度按平均行高估算。");
+                return rows;
             }
             catch { return -1; }
         }

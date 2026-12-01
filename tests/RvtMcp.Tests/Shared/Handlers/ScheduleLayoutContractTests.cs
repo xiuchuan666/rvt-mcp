@@ -48,7 +48,7 @@ namespace RvtMcp.Tests
             var error = ScheduleLayoutContract.ValidateRowCounts(new List<int> { 12, 12, 9 }, 32);
             Assert.NotNull(error);
             Assert.Contains("33 rows", error);
-            Assert.Contains("32 body rows", error);
+            Assert.Contains("renders 32 rows", error);
         }
 
         [Fact]
@@ -89,7 +89,8 @@ namespace RvtMcp.Tests
             var counts = ScheduleLayoutContract.BuildRowCounts(20, 3, 32, out var error);
 
             Assert.Null(counts);
-            Assert.Contains("32 body rows", error);
+            Assert.Contains("32 rows", error);
+            Assert.Contains("this schedule renders", error);
         }
 
         [Theory]
@@ -106,6 +107,50 @@ namespace RvtMcp.Tests
         public void Segment_height_is_title_plus_header_plus_rows()
         {
             Assert.Equal(10.0, ScheduleLayoutContract.SegmentHeightFeet(2.0, 3.0, 5, 1.0), 9);
+        }
+
+        [Fact]
+        public void A_segment_height_sums_the_actual_height_of_the_rows_it_shows()
+        {
+            var bodyRowHeights = new List<double> { 1, 1, 2, 1, 1 };
+
+            // One row renders twice as tall, so the sum is not rows × a single height.
+            Assert.Equal(2 + 3 + 1 + 1 + 2 + 1 + 1,
+                ScheduleLayoutContract.SegmentHeightFromRowsFeet(2, 3, bodyRowHeights, 0, 5), 9);
+            Assert.Equal(2 + 3 + 2 + 1,
+                ScheduleLayoutContract.SegmentHeightFromRowsFeet(2, 3, bodyRowHeights, 2, 2), 9);
+        }
+
+        [Fact]
+        public void Segment_heights_cover_every_segment_except_the_last_and_clear_the_boundary()
+        {
+            var bodyRowHeights = new List<double> { 1, 1, 2, 1 };
+
+            var heights = ScheduleLayoutContract.SegmentHeightsFeet(
+                2, 3, bodyRowHeights, new List<int> { 2, 1, 1 });
+
+            Assert.Equal(2, heights.Count);
+            Assert.Equal(2 + 3 + 2 - ScheduleLayoutContract.SplitClearanceFeet, heights[0], 12);
+            // The middle segment starts at the row that renders 2 ft tall.
+            Assert.Equal(2 + 3 + 2 - ScheduleLayoutContract.SplitClearanceFeet, heights[1], 12);
+        }
+
+        [Fact]
+        public void Segment_row_ranges_are_clamped_to_the_rows_revit_reports()
+        {
+            var bodyRowHeights = new List<double> { 1, 1 };
+
+            Assert.Equal(2 + 3 + 2, ScheduleLayoutContract.SegmentHeightFromRowsFeet(2, 3, bodyRowHeights, 0, 5), 9);
+            Assert.Equal(2 + 3, ScheduleLayoutContract.SegmentHeightFromRowsFeet(2, 3, bodyRowHeights, 4, 2), 9);
+        }
+
+        [Fact]
+        public void Exact_segment_heights_require_row_heights_and_row_counts()
+        {
+            Assert.Throws<ArgumentNullException>(
+                () => ScheduleLayoutContract.SegmentHeightFromRowsFeet(0, 0, null, 0, 1));
+            Assert.Throws<ArgumentNullException>(
+                () => ScheduleLayoutContract.SegmentHeightsFeet(0, 0, new List<double>(), null));
         }
 
         [Theory]

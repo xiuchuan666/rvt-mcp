@@ -408,6 +408,21 @@ public static class Probe
             case "split_mismatch":
                 request["rowCounts"] = new JArray(12, 12, 9);
                 break;
+            case "split_table_rows_exceed_rendered":
+                // Revit's table body also holds the column-header row and a blank row that never
+                // print, so its row count is larger than what the sheet shows.
+                schedule.Table.Body.NumberOfRows = Rows + 2;
+                request["rowCounts"] = new JArray(12, 12, 8);
+                break;
+            case "split_nonuniform_rendered_rows":
+                // Row 4 wraps onto two lines and renders 16 mm tall instead of 5 mm.
+                schedule.Heights.BodyRowHeights[4] = 16 / Mm;
+                request["rowCounts"] = new JArray(5, 27);
+                break;
+            case "split_no_rendered_rows":
+                schedule.Heights.BodyRowHeights = null;
+                request["rowCounts"] = new JArray(12, 12, 8);
+                break;
             case "split_rows_per_segment":
                 request["rowsPerSegment"] = 10;
                 request["segmentCount"] = 3;
@@ -489,6 +504,8 @@ public static class Probe
         json["textTypes"] = doc.Items.Values.Count(element => element is TextNoteType);
         var schedule = doc.Items.Values.OfType<ViewSchedule>().FirstOrDefault();
         json["segments"] = schedule == null ? 0 : schedule.GetSegmentCount();
+        json["splitHeightsMm"] = JArray.FromObject(
+            schedule == null ? new double[0] : schedule.SplitHeights.Select(height => height * Mm).ToArray());
         return json.ToString();
     }
 }

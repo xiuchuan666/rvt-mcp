@@ -8545,7 +8545,7 @@
     },
     {
       "name": "revit_split_schedule",
-      "description_hash": "sha256:fff881e527bf1f7ff43ed30e417b3d963db7999855eef942d42737e1af121a56",
+      "description_hash": "sha256:a2da655db398971cd5f558abef7c72b05b25169d4db1a662ae97836803dc247a",
       "inputSchema": {
         "properties": {
           "merge": {
@@ -8553,7 +8553,7 @@
             "type": "Object"
           },
           "rowCounts": {
-            "description": "Per-segment body row counts, e.g. [12,12,8]. Must sum to the schedule's current body row count. Cannot be combined with rowsPerSegment/segmentCount. A JSON array of integers, not a string.",
+            "description": "Per-segment rendered row counts, e.g. [12,12,8]. Must sum to the number of rows the schedule renders. Cannot be combined with rowsPerSegment/segmentCount. A JSON array of integers, not a string.",
             "type": "Object"
           },
           "rowsPerSegment": {

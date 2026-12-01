@@ -24,6 +24,20 @@ namespace RvtMcp.Tests
             Path.GetDirectoryName(typeof(ToolsListSnapshotTests).Assembly.Location)!,
             "..", "..", "..", "Golden", "tools-list-structural.json");
 
+        private static readonly string DefaultGoldenPath = Path.Combine(
+            Path.GetDirectoryName(typeof(ToolsListSnapshotTests).Assembly.Location)!,
+            "..", "..", "..", "Golden", "tools-list-default.json");
+
+        [Fact]
+        public void Default_tools_list_matches_golden_snapshot()
+        {
+            // A bare server: no --toolsets, so ToolsetFilter falls back to query,create,view,meta.
+            // This is the count the setup-package smoke test and the READMEs' bare row must match.
+            var captured = CaptureToolsList(new RvtMcpConfig());
+
+            SnapshotSerializer.VerifyGolden(DefaultGoldenPath, captured, "ToolsListSnapshot");
+        }
+
         [Fact]
         public void Tools_list_matches_golden_snapshot()
         {
@@ -83,7 +97,14 @@ namespace RvtMcp.Tests
 
             var count = (int)Newtonsoft.Json.Linq.JObject.Parse(captured)["tool_count"]!;
             Assert.Contains("revit_get_report_history", captured);
-            Assert.Equal(64, count);
+            // The bare count lives in the default golden, so the READMEs, the setup-package
+            // smoke test and this assertion cannot drift apart independently.
+            Assert.Equal(ReadToolCount(DefaultGoldenPath), count);
+        }
+
+        internal static int ReadToolCount(string path)
+        {
+            return (int)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(path))["tool_count"]!;
         }
 
         [Fact]

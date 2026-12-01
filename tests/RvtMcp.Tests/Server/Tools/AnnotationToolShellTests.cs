@@ -19,10 +19,12 @@ namespace RvtMcp.Tests
             "revit_create_detail_line",
             "revit_create_dimensions",
             "revit_create_filled_region",
+            "revit_create_filled_region_type",
             "revit_create_text_note",
             "revit_find_undimensioned_elements",
             "revit_find_untagged_elements",
             "revit_list_keynotes",
+            "revit_set_detail_draw_order",
             "revit_tag_all_by_category",
             "revit_tag_all_rooms",
             "revit_tag_all_walls",
@@ -194,6 +196,34 @@ namespace RvtMcp.Tests
             Assert.Equal(7, json.Value<long>("view_id"));
             Assert.True(json.Value<bool>("dry_run"));
             Assert.Equal(20, json.Value<int>("limit"));
+        }
+
+        [Fact]
+        public async Task Create_filled_region_type_sends_name_colour_and_pattern()
+        {
+            var sent = await Capture.Send(() => AnnotationTools.CreateFilledRegionType("Geology - Sand", 242, 228, 200, "Solid fill"));
+
+            Assert.Equal("create_filled_region_type", sent.Command);
+            var json = sent.Json();
+            Assert.Equal("Geology - Sand", json.Value<string>("name"));
+            Assert.Equal(242, json.Value<int>("r"));
+            Assert.Equal(228, json.Value<int>("g"));
+            Assert.Equal(200, json.Value<int>("b"));
+            Assert.Equal("Solid fill", json.Value<string>("pattern_name"));
+        }
+
+        [Fact]
+        public async Task Set_detail_draw_order_sends_ids_operation_and_view()
+        {
+            var sent = await Capture.Send(() => AnnotationTools.SetDetailDrawOrder(new long[] { 11, 12 }, "bring_to_front", 342933, null));
+
+            Assert.Equal("set_detail_draw_order", sent.Command);
+            var json = sent.Json();
+            Assert.Equal(2, json["elementIds"]!.Count());
+            Assert.Equal(12, json["elementIds"]!.Value<long>(1));
+            Assert.Equal("bring_to_front", json.Value<string>("operation"));
+            Assert.Equal(342933, json.Value<long>("view_id"));
+            Assert.Null(json["view_name"]);
         }
     }
 }

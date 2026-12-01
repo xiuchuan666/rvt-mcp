@@ -72,6 +72,7 @@ namespace RvtMcp.Plugin
             Register(new Handlers.CreateViewHandler());
             Register(new Handlers.PlaceViewOnSheetHandler());
             Register(new Handlers.SetViewStyleHandler());
+            Register(new Handlers.SetSectionBoxHandler());
             Register(new Handlers.SetViewOrientationHandler());
             Register(new Handlers.CreateCameraViewHandler());
             // Phase 8+: MEP System Analysis
@@ -205,7 +206,9 @@ namespace RvtMcp.Plugin
             Register(new Handlers.CreateTextNoteHandler());
             Register(new Handlers.CreateDimensionsHandler());
             Register(new Handlers.CreateFilledRegionHandler());
+            Register(new Handlers.CreateFilledRegionTypeHandler());
             Register(new Handlers.CreateDetailLineHandler());
+            Register(new Handlers.SetDetailDrawOrderHandler());
             Register(new Handlers.CreateCalloutViewHandler());
             Register(new Handlers.ListKeynotesHandler());
             Register(new Handlers.ApplyKeynoteToElementHandler());

@@ -169,8 +169,13 @@ a split schedule and returns `segmentIndex` and `segmentCount`. An unsplit
 schedule is placed whole: Revit stores it as segment -1 and rejects segment 0 in
 `ScheduleSheetInstance.Create`, so the handler passes -1 and still reports
 `segmentIndex` 0. An index beyond the split fails and names how many segments
-exist. Placing the same schedule segment on the same sheet twice returns the
-existing `schedule_instance_id` instead of creating a duplicate.
+exist. The same schedule segment on the same sheet is never duplicated: if it
+already sits at the requested point the response returns the existing
+`schedule_instance_id` with `placement="already_placed"` and `moved=false`;
+otherwise the instance is moved to that point (`placement="moved"`,
+`moved=true`, with `before_point_mm`, `point` and `position_error_mm`). The
+committed point is read back and a move Revit did not keep is reported as a
+failure, as `revit_place_view_on_sheet` does for a viewport.
 
 Real-machine acceptance for all three tools is the project owner's. These five
 defects — argument shapes failing inside the SDK, a row-height readback that

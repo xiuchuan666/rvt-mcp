@@ -20,12 +20,12 @@ namespace RvtMcp.Server
             string pivot_mode = null)
             => await ToolGateway.CallAsync("rotate_elements", new { elementIds, angle_degrees, pivot_x_mm, pivot_y_mm, pivot_z_mm, pivot_mode });
 
-        [McpServerTool(Name = "revit_operate_element", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Change element visibility or graphics; restore document changes with Revit Undo. Select/hide/isolate/color elements in current view. operation: select (highlight), hide, unhide, isolate (hide everything else), setcolor (RGB override). elementIds: JSON int array e.g. '[12345, 67890]'. For setcolor: r/g/b 0-255 (default red 255,0,0). Call revit_survey_change_impact first and read back the result.")]
-        public static async Task<string> OperateElement(string operation, string elementIds, byte r = 255, byte g = 0, byte b = 0)
+        [McpServerTool(Name = "revit_operate_element", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Change element visibility or graphics; restore document changes with Revit Undo. Select/hide/isolate/color elements in the active view or in viewId when given. operation: select (highlight), hide, unhide, isolate (temporary, hide everything else), setcolor (RGB override). elementIds: JSON int array e.g. '[12345, 67890]'. For setcolor: r/g/b 0-255 (default red 255,0,0). hide, unhide, isolate and setcolor need a graphical view (plan, ceiling/area/engineering plan, elevation, section, 3D or drafting); a sheet or schedule is refused with a readable error, so pass the viewId of the view to change. Call revit_survey_change_impact first and read back the result.")]
+        public static async Task<string> OperateElement(string operation, string elementIds, byte r = 255, byte g = 0, byte b = 0, long? viewId = null)
             => await ToolGateway.CallWithParamsAsync("operate_element", () =>
             {
                 var parsedIds = JArray.Parse(elementIds).ToObject<long[]>();
-                return new { operation, elementIds = parsedIds, r, g, b };
+                return new { operation, elementIds = parsedIds, r, g, b, viewId };
             });
 
         [McpServerTool(Name = "revit_color_elements", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false), System.ComponentModel.Description("Overwrite element graphics; restore them with Revit Undo. Color-code all matching elements by parameter value. maxGroups caps response detail only; mutation summary remains complete. Call revit_survey_change_impact first and read back the result.")]

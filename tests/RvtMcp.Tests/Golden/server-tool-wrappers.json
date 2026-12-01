@@ -923,6 +923,28 @@
       "result": "Error: golden probe failure"
     }
   },
+  "revit_create_filled_region_type": {
+    "success": {
+      "calls": [
+        {
+          "command": "create_filled_region_type",
+          "params": "{\"name\":\"probe\",\"r\":255,\"g\":0,\"b\":0,\"pattern_name\":null}",
+          "timeout": null
+        }
+      ],
+      "result": "{\r\n  \"golden_probe\": true,\r\n  \"items\": [\r\n    1,\r\n    2\r\n  ]\r\n}"
+    },
+    "failure": {
+      "calls": [
+        {
+          "command": "create_filled_region_type",
+          "params": "{\"name\":\"probe\",\"r\":255,\"g\":0,\"b\":0,\"pattern_name\":null}",
+          "timeout": null
+        }
+      ],
+      "result": "Error: golden probe failure"
+    }
+  },
   "revit_create_foundation_isolated": {
     "success": {
       "calls": [
@@ -3876,7 +3898,7 @@
       "calls": [
         {
           "command": "operate_element",
-          "params": "{\"operation\":\"probe\",\"elementIds\":[1],\"r\":255,\"g\":0,\"b\":0}",
+          "params": "{\"operation\":\"probe\",\"elementIds\":[1],\"r\":255,\"g\":0,\"b\":0,\"viewId\":null}",
           "timeout": null
         }
       ],
@@ -3886,7 +3908,7 @@
       "calls": [
         {
           "command": "operate_element",
-          "params": "{\"operation\":\"probe\",\"elementIds\":[1],\"r\":255,\"g\":0,\"b\":0}",
+          "params": "{\"operation\":\"probe\",\"elementIds\":[1],\"r\":255,\"g\":0,\"b\":0,\"viewId\":null}",
           "timeout": null
         }
       ],
@@ -4377,6 +4399,28 @@
       "result": "Error: golden probe failure"
     }
   },
+  "revit_set_detail_draw_order": {
+    "success": {
+      "calls": [
+        {
+          "command": "set_detail_draw_order",
+          "params": "{\"elementIds\":null,\"operation\":\"probe\",\"view_id\":null,\"view_name\":null}",
+          "timeout": null
+        }
+      ],
+      "result": "{\r\n  \"golden_probe\": true,\r\n  \"items\": [\r\n    1,\r\n    2\r\n  ]\r\n}"
+    },
+    "failure": {
+      "calls": [
+        {
+          "command": "set_detail_draw_order",
+          "params": "{\"elementIds\":null,\"operation\":\"probe\",\"view_id\":null,\"view_name\":null}",
+          "timeout": null
+        }
+      ],
+      "result": "Error: golden probe failure"
+    }
+  },
   "revit_set_element_parameter_values": {
     "success": {
       "calls": [
@@ -4619,6 +4663,28 @@
       "result": "Error: golden probe failure"
     }
   },
+  "revit_set_section_box": {
+    "success": {
+      "calls": [
+        {
+          "command": "set_section_box",
+          "params": "{\"view_id\":null,\"view_name\":null,\"min\":null,\"max\":null,\"active\":null}",
+          "timeout": null
+        }
+      ],
+      "result": "{\r\n  \"golden_probe\": true,\r\n  \"items\": [\r\n    1,\r\n    2\r\n  ]\r\n}"
+    },
+    "failure": {
+      "calls": [
+        {
+          "command": "set_section_box",
+          "params": "{\"view_id\":null,\"view_name\":null,\"min\":null,\"max\":null,\"active\":null}",
+          "timeout": null
+        }
+      ],
+      "result": "Error: golden probe failure"
+    }
+  },
   "revit_set_structural_load": {
     "success": {
       "calls": [
@@ -4800,7 +4866,7 @@
       "calls": [
         {
           "command": "set_view_style",
-          "params": "{\"view_id\":null,\"view_name\":null,\"display_style\":null,\"detail_level\":null}",
+          "params": "{\"view_id\":null,\"view_name\":null,\"display_style\":null,\"detail_level\":null,\"shadows_on\":null,\"sunlight_intensity\":null,\"shadow_intensity\":null}",
           "timeout": null
         }
       ],
@@ -4810,7 +4876,7 @@
       "calls": [
         {
           "command": "set_view_style",
-          "params": "{\"view_id\":null,\"view_name\":null,\"display_style\":null,\"detail_level\":null}",
+          "params": "{\"view_id\":null,\"view_name\":null,\"display_style\":null,\"detail_level\":null,\"shadows_on\":null,\"sunlight_intensity\":null,\"shadow_intensity\":null}",
           "timeout": null
         }
       ],

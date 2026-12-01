@@ -113,14 +113,28 @@ namespace RvtMcp.Server
         }
 
         [McpServerTool(Name = "revit_set_view_style", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description(
-            "Replace a view's display style and detail level; restore them with Revit Undo. Use before revit_capture_view_image to get shaded or realistic images. " +
-            "display_style: wireframe|hidden_line|shaded|shaded_edges|consistent_colors|realistic; detail_level: coarse|medium|fine. View by view_id or view_name; default active view. " +
-            "For category visibility use revit_set_category_visibility. Example: view_name='3D Overview', display_style='shaded', detail_level='fine'. Call revit_survey_change_impact first and read back the result.")]
-        public static async Task<string> SetViewStyle(long? view_id = null, string view_name = null, string display_style = null, string detail_level = null)
+            "Replace a view's display style, detail level and shading; restore them with Revit Undo. Use before revit_capture_view_image to get shaded, flat-colour or realistic images. " +
+            "display_style: wireframe|hidden_line|shaded|shaded_edges|consistent_colors (flat colours)|realistic; detail_level: coarse|medium|fine. " +
+            "shadows_on turns cast shadows on or off; sunlight_intensity and shadow_intensity are whole percentages 0-100. Every value is read back and a value Revit did not keep is reported in warnings. " +
+            "View by view_id or view_name; default active view. For category visibility use revit_set_category_visibility. Example: view_name='3D Overview', display_style='consistent_colors', shadows_on=true, sunlight_intensity=60. Call revit_survey_change_impact first and read back the result.")]
+        public static async Task<string> SetViewStyle(long? view_id = null, string view_name = null, string display_style = null, string detail_level = null,
+            bool? shadows_on = null, int? sunlight_intensity = null, int? shadow_intensity = null)
         {
             var blocked = ServerState.BlockIfReadOnly("set_view_style");
             if (blocked != null) return blocked;
-            return await ToolGateway.CallAsync("set_view_style", new { view_id, view_name, display_style, detail_level });
+            return await ToolGateway.CallAsync("set_view_style", new { view_id, view_name, display_style, detail_level, shadows_on, sunlight_intensity, shadow_intensity });
+        }
+
+        [McpServerTool(Name = "revit_set_section_box", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description(
+            "Replace a 3D view's section box, or switch it on or off; restore it with Revit Undo. Bounds are the min and max corners [x, y, z] in project millimetres (the internal-origin frame other tools report as location_mm), axis-aligned. " +
+            "Pass min and max together to set the box; active=false sets it without showing it, and active alone switches an existing box on or off. " +
+            "View by view_id or view_name (3D views only); default active view. The applied box is read back in the response (min_mm/max_mm, section_box_active) and a box Revit did not keep fails without committing. " +
+            "Use for cutaway views with revit_capture_view_image. Example: view_name='Tunnel 3D', min=[-500,0,-2000], max=[9000,12000,8000]. Call revit_survey_change_impact first and read back the result.")]
+        public static async Task<string> SetSectionBox(long? view_id = null, string view_name = null, double[] min = null, double[] max = null, bool? active = null)
+        {
+            var blocked = ServerState.BlockIfReadOnly("set_section_box");
+            if (blocked != null) return blocked;
+            return await ToolGateway.CallAsync("set_section_box", new { view_id, view_name, min, max, active });
         }
 
         [McpServerTool(Name = "revit_set_view_orientation", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description(

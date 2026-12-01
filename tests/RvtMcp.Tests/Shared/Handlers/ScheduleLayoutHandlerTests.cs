@@ -380,6 +380,26 @@ public class ScheduleLayoutHandlerTests
         Assert.False(result["data"]!.Value<bool>("placed"));
         Assert.True(result["data"]!.Value<bool>("already_present"));
         Assert.Equal(70, result["data"]!.Value<long>("schedule_instance_id"));
+        Assert.False(result["data"]!.Value<bool>("moved"));
+        Assert.Equal("already_placed", result["data"]!.Value<string>("placement"));
+        Assert.Equal(1, result.Value<int>("instances"));
+    }
+
+    [Fact]
+    public void Place_moves_an_existing_instance_to_the_requested_point()
+    {
+        var result = Probe.Value("place_duplicate_moves");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        Assert.False(result["data"]!.Value<bool>("placed"));
+        Assert.True(result["data"]!.Value<bool>("already_present"));
+        Assert.True(result["data"]!.Value<bool>("moved"));
+        Assert.Equal("moved", result["data"]!.Value<string>("placement"));
+        Assert.Equal(70, result["data"]!.Value<long>("schedule_instance_id"));
+        Assert.Equal(100, result["data"]!["point"]!.Value<double>("x_mm"), 1);
+        Assert.Equal(50, result["data"]!["point"]!.Value<double>("y_mm"), 1);
+        Assert.Equal(100, result["instancePointsMm"]![0]!.Value<double>("x_mm"), 1);
+        Assert.Equal(50, result["instancePointsMm"]![0]!.Value<double>("y_mm"), 1);
         Assert.Equal(1, result.Value<int>("instances"));
     }
 

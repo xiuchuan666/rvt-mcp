@@ -173,7 +173,9 @@ namespace RvtMcp.Plugin.Handlers
             var headerFeet = HeaderHeightFeet(schedule);
             for (var i = 0; i < count; i++)
             {
-                var rows = rowCounts != null && i < rowCounts.Count ? rowCounts[i] : 0;
+                // A split reports the rows it planned for each segment; a merge leaves one segment
+                // holding every body row, so its row count is the whole schedule's.
+                var rows = rowCounts != null && i < rowCounts.Count ? rowCounts[i] : (count == 1 ? totalRows : 0);
                 var heightFeet = ReadSegmentHeightFeet(schedule, i, titleFeet, headerFeet, rows, rowHeightFeet);
                 segments.Add(new
                 {
@@ -287,15 +289,31 @@ namespace RvtMcp.Plugin.Handlers
             catch { overrideApplies = false; }
 #endif
 
-            var resolved = ScheduleLayoutContract.ResolveRowHeightFeet(
-                overrideHeight, overrideApplies, bodyRowHeights,
-                heights.TitleHeight, heights.ColumnHeaderHeight, totalRows,
-                heights.TitleHeight + heights.ColumnHeaderHeight + wholeHeight,
-                out var derived);
+            var measured = ScheduleLayoutContract.AverageRenderedRowHeightFeet(bodyRowHeights);
+            var resolved = ScheduleLayoutContract.ResolveRenderedRowHeightFeet(
+                overrideHeight, overrideApplies, measured, out var enlarged);
 
-            if (derived)
-                warnings.Add("The schedule has no uniform body row height, so the height was derived from its rendered rows. " +
-                             "Segment heights are estimates; set rowHeightMm with revit_set_schedule_appearance for exact splits.");
+            if (resolved <= 0)
+            {
+                // Neither the override nor the rendered rows are usable: fall back to the whole
+                // schedule height divided by its body rows, and say the heights are estimates.
+                resolved = ScheduleLayoutContract.ResolveRowHeightFeet(
+                    overrideHeight, overrideApplies, bodyRowHeights,
+                    heights.TitleHeight, heights.ColumnHeaderHeight, totalRows,
+                    heights.TitleHeight + heights.ColumnHeaderHeight + wholeHeight,
+                    out var derived);
+                if (derived && resolved > 0)
+                    warnings.Add("The schedule has no uniform body row height, so the height was derived from its rendered rows. " +
+                                 "Segment heights are estimates; set rowHeightMm with revit_set_schedule_appearance for exact splits.");
+                return resolved;
+            }
+
+            if (enlarged)
+            {
+                warnings.Add("Revit 实际渲染行高 " + Math.Round(ScheduleLayoutContract.ToMillimeters(measured ?? resolved), 2) +
+                             " mm，行高设置 " + Math.Round(ScheduleLayoutContract.ToMillimeters(overrideHeight), 2) +
+                             " mm；Revit 会按文字所需的最小行高放大。分段高度按实际渲染行高计算。");
+            }
 
             return resolved;
         }

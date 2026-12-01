@@ -204,11 +204,90 @@ namespace RvtMcp.Tests
         }
 
         [Fact]
-        public async Task Set_schedule_appearance_reports_bad_json_as_error_text()
+        public async Task Set_schedule_appearance_accepts_column_widths_as_a_json_object()
+        {
+            var widths = Newtonsoft.Json.Linq.JObject.Parse("{\"标记\":30,\"体积\":40}");
+            var sent = await Capture.Send(() => ScheduleTools.SetScheduleAppearance(1, "", null, null, null, null, widths));
+
+            var json = sent.Json();
+            Assert.Equal(30.0, (double)json["columnWidths"]!["标记"]!);
+            Assert.Equal(40.0, (double)json["columnWidths"]!["体积"]!);
+        }
+
+        [Fact]
+        public async Task Set_schedule_appearance_accepts_column_widths_as_a_json_string()
+        {
+            var sent = await Capture.Send(() => ScheduleTools.SetScheduleAppearance(1, "", null, null, null, null, "{\"标记\":30}"));
+
+            Assert.Equal(30.0, (double)sent.Json()["columnWidths"]!["标记"]!);
+        }
+
+        [Fact]
+        public async Task Set_schedule_appearance_reports_bad_json_as_a_failure_envelope()
         {
             // Parsing happens before the wire call, so no SendOverride is needed.
             var result = await ScheduleTools.SetScheduleAppearance(1, "", null, null, null, null, "not json");
-            Assert.StartsWith("Error:", result);
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("columnWidths", failure.Value<string>("error"));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData("6")]
+        [InlineData(new object[] { new object[] { 6 } })]
+        public async Task Set_schedule_appearance_rejects_a_non_numeric_row_height(object rowHeightMm)
+        {
+            var result = await ScheduleTools.SetScheduleAppearance(1, "", rowHeightMm);
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("rowHeightMm", failure.Value<string>("error"));
+            Assert.Contains("must be a number", failure.Value<string>("error"));
+        }
+
+        [Fact]
+        public async Task Set_schedule_appearance_accepts_an_integer_row_height()
+        {
+            var sent = await Capture.Send(() => ScheduleTools.SetScheduleAppearance(1, "", 6));
+
+            Assert.Equal(6.0, sent.Json().Value<double>("rowHeightMm"));
+        }
+
+        [Fact]
+        public async Task Apply_schedule_filter_sort_accepts_objects_and_arrays()
+        {
+            var filters = Newtonsoft.Json.Linq.JArray.Parse("[{\"fieldName\":\"Level\",\"operator\":\"equals\",\"value\":\"L1\"}]");
+            var sortGroup = Newtonsoft.Json.Linq.JArray.Parse("[{\"fieldName\":\"Number\",\"ascending\":false}]");
+            var settings = Newtonsoft.Json.Linq.JObject.Parse("{\"showTitle\":true}");
+
+            var sent = await Capture.Send(() => ScheduleTools.ApplyScheduleFilterSort(5, "", filters, sortGroup, settings));
+
+            var json = sent.Json();
+            Assert.Equal("Level", json["filters"]![0]!.Value<string>("fieldName"));
+            Assert.False(json["sortGroup"]![0]!.Value<bool>("ascending"));
+            Assert.True(json["settings"]!.Value<bool>("showTitle"));
+        }
+
+        [Fact]
+        public async Task Apply_schedule_filter_sort_reports_bad_filter_shape_as_a_failure_envelope()
+        {
+            var result = await ScheduleTools.ApplyScheduleFilterSort(5, "", 5);
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("filters", failure.Value<string>("error"));
+        }
+
+        [Fact]
+        public async Task Apply_schedule_filter_sort_reports_bad_settings_json_as_a_failure_envelope()
+        {
+            var result = await ScheduleTools.ApplyScheduleFilterSort(5, "", null, null, "not json");
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("settings", failure.Value<string>("error"));
         }
 
         [Fact]
@@ -235,6 +314,78 @@ namespace RvtMcp.Tests
             Assert.Equal(10, json.Value<int>("rowsPerSegment"));
             Assert.Equal(3, json.Value<int>("segmentCount"));
             Assert.True(json.Value<bool>("merge"));
+        }
+
+        [Fact]
+        public async Task Split_schedule_accepts_a_json_array_of_row_counts()
+        {
+            var rowCounts = Newtonsoft.Json.Linq.JArray.Parse("[101,101]");
+            var sent = await Capture.Send(() => ScheduleTools.SplitSchedule(9, "", rowCounts));
+
+            var json = sent.Json();
+            Assert.Equal(2, json["rowCounts"]!.Count());
+            Assert.Equal(101, (int)json["rowCounts"]![0]!);
+        }
+
+        [Fact]
+        public async Task Split_schedule_rejects_row_counts_as_a_json_string()
+        {
+            var result = await ScheduleTools.SplitSchedule(9, "", "[101,101]");
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("rowCounts", failure.Value<string>("error"));
+            Assert.Contains("must be a JSON array", failure.Value<string>("error"));
+        }
+
+        [Theory]
+        [InlineData(5)]
+        [InlineData(true)]
+        public async Task Split_schedule_rejects_row_counts_that_are_not_an_array(object rowCounts)
+        {
+            var result = await ScheduleTools.SplitSchedule(9, "", rowCounts);
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("rowCounts", failure.Value<string>("error"));
+        }
+
+        [Theory]
+        [InlineData(1.7)]
+        [InlineData(true)]
+        [InlineData("5")]
+        public async Task Split_schedule_rejects_a_non_integer_rows_per_segment(object rowsPerSegment)
+        {
+            var result = await ScheduleTools.SplitSchedule(9, "", null, rowsPerSegment, 3);
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("rowsPerSegment", failure.Value<string>("error"));
+        }
+
+        [Theory]
+        [InlineData(1.7)]
+        [InlineData(true)]
+        [InlineData("3")]
+        public async Task Split_schedule_rejects_a_non_integer_segment_count(object segmentCount)
+        {
+            var result = await ScheduleTools.SplitSchedule(9, "", null, 10, segmentCount);
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("segmentCount", failure.Value<string>("error"));
+        }
+
+        [Theory]
+        [InlineData("true")]
+        [InlineData(1)]
+        public async Task Split_schedule_rejects_a_non_boolean_merge(object merge)
+        {
+            var result = await ScheduleTools.SplitSchedule(9, "", null, null, null, merge);
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("merge", failure.Value<string>("error"));
         }
     }
 }

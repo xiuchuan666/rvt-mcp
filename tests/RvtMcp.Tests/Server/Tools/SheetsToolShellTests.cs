@@ -159,6 +159,38 @@ namespace RvtMcp.Tests
         }
 
         [Fact]
+        public async Task Place_schedule_on_sheet_accepts_an_integer_valued_float_segment_index()
+        {
+            var sent = await Capture.Send(() => SheetsTools.PlaceScheduleOnSheet(0, 0, 8736626, "", 10310280, "", 1.0));
+
+            Assert.Equal(1, sent.Json().Value<int>("segmentIndex"));
+        }
+
+        [Theory]
+        [InlineData(1.7)]
+        [InlineData(true)]
+        [InlineData("1")]
+        public async Task Place_schedule_on_sheet_rejects_a_non_integer_segment_index(object segmentIndex)
+        {
+            var result = await SheetsTools.PlaceScheduleOnSheet(0, 0, 8736626, "", 10310280, "", segmentIndex);
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("segmentIndex", failure.Value<string>("error"));
+            Assert.Contains("must be an integer", failure.Value<string>("error"));
+        }
+
+        [Fact]
+        public async Task Place_schedule_on_sheet_rejects_an_array_segment_index()
+        {
+            var result = await SheetsTools.PlaceScheduleOnSheet(0, 0, 8736626, "", 10310280, "", new[] { 1 });
+
+            var failure = Newtonsoft.Json.Linq.JObject.Parse(result);
+            Assert.False(failure.Value<bool>("success"));
+            Assert.Contains("segmentIndex", failure.Value<string>("error"));
+        }
+
+        [Fact]
         public async Task Create_revision_sends_fields()
         {
             var sent = await Capture.Send(() => SheetsTools.CreateRevision("Desc", "2026-01-01", "Owner", "Me", true));

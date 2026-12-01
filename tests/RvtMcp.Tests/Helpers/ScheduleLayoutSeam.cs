@@ -370,6 +370,18 @@ public static class Probe
             case "appearance_row_height":
                 request["rowHeightMm"] = 5;
                 break;
+            case "appearance_row_height_enlarged":
+                request["rowHeightMm"] = 1;
+                break;
+            case "appearance_zero_row_height":
+                request["rowHeightMm"] = 0;
+                break;
+            case "appearance_negative_row_height":
+                request["rowHeightMm"] = -1;
+                break;
+            case "appearance_non_numeric_width":
+                request["columnWidths"] = new JObject { ["Mark"] = "wide" };
+                break;
             case "appearance_uncommitted":
                 request["titleTextSizeMm"] = 4;
                 doc.FailCommit = true;
@@ -399,6 +411,21 @@ public static class Probe
             case "split_rows_per_segment":
                 request["rowsPerSegment"] = 10;
                 request["segmentCount"] = 3;
+                break;
+            case "split_enlarged_row_height":
+                // A 1 mm override that Revit renders at 5 mm because the text needs the room.
+                schedule.RowHeightOverride = RowHeightOverrideOptions.All;
+                schedule.RowHeight = 1 / Mm;
+                request["rowCounts"] = new JArray(12, 12, 8);
+                break;
+            case "split_zero_row_count":
+                request["rowCounts"] = new JArray(0, 32);
+                break;
+            case "split_negative_row_count":
+                request["rowCounts"] = new JArray(-1, 33);
+                break;
+            case "split_empty_row_counts":
+                request["rowCounts"] = new JArray();
                 break;
             case "split_merge":
                 schedule.SegmentCount = 3;
@@ -430,6 +457,9 @@ public static class Probe
                 break;
             case "place_out_of_range":
                 request["segmentIndex"] = 2;
+                break;
+            case "place_negative_index":
+                request["segmentIndex"] = -1;
                 break;
             case "place_duplicate":
                 doc.Add(new ScheduleSheetInstance

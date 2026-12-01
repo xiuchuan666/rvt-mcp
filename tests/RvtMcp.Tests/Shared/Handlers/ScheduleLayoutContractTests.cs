@@ -190,5 +190,79 @@ namespace RvtMcp.Tests
             Assert.Equal("Mark, Volume", ScheduleLayoutContract.DescribeAvailableFields(new[] { "Mark", "mark", "Volume" }));
             Assert.Equal("(none)", ScheduleLayoutContract.DescribeAvailableFields(new string[0]));
         }
+
+        [Fact]
+        public void Rendered_row_height_averages_only_usable_rows()
+        {
+            Assert.Equal(3.0, ScheduleLayoutContract.AverageRenderedRowHeightFeet(new List<double> { 2, 4 })!.Value, 9);
+            Assert.Equal(3.0, ScheduleLayoutContract.AverageRenderedRowHeightFeet(new List<double> { 2, 0, 4, -1, double.NaN })!.Value, 9);
+            Assert.Null(ScheduleLayoutContract.AverageRenderedRowHeightFeet(null));
+            Assert.Null(ScheduleLayoutContract.AverageRenderedRowHeightFeet(new List<double> { 0, -2 }));
+        }
+
+        [Theory]
+        [InlineData(5.0, 5.0, true)]
+        [InlineData(5.0, 5.009, true)]
+        [InlineData(5.0, 5.02, false)]
+        [InlineData(4.68, 1.0, false)]
+        public void Row_height_matching_uses_the_text_size_tolerance(double renderedMm, double requestedMm, bool matches)
+        {
+            Assert.Equal(matches, ScheduleLayoutContract.RowHeightMatches(
+                ScheduleLayoutContract.ToFeet(renderedMm), ScheduleLayoutContract.ToFeet(requestedMm)));
+        }
+
+        [Fact]
+        public void A_zero_height_never_matches()
+        {
+            var feet = ScheduleLayoutContract.ToFeet(5);
+            Assert.False(ScheduleLayoutContract.RowHeightMatches(0, feet));
+            Assert.False(ScheduleLayoutContract.RowHeightMatches(feet, 0));
+        }
+
+        [Fact]
+        public void Rendered_rows_win_when_revit_enlarges_the_requested_height()
+        {
+            var height = ScheduleLayoutContract.ResolveRenderedRowHeightFeet(
+                ScheduleLayoutContract.ToFeet(1), true, ScheduleLayoutContract.ToFeet(4.68), out var enlarged);
+
+            Assert.Equal(4.68, ScheduleLayoutContract.ToMillimeters(height), 6);
+            Assert.True(enlarged);
+        }
+
+        [Fact]
+        public void A_matching_override_is_used_and_not_flagged_as_enlarged()
+        {
+            var height = ScheduleLayoutContract.ResolveRenderedRowHeightFeet(
+                ScheduleLayoutContract.ToFeet(6), true, ScheduleLayoutContract.ToFeet(6), out var enlarged);
+
+            Assert.Equal(6, ScheduleLayoutContract.ToMillimeters(height), 6);
+            Assert.False(enlarged);
+        }
+
+        [Fact]
+        public void Without_an_override_the_measured_height_is_used()
+        {
+            var height = ScheduleLayoutContract.ResolveRenderedRowHeightFeet(0, false, ScheduleLayoutContract.ToFeet(5), out var enlarged);
+
+            Assert.Equal(5, ScheduleLayoutContract.ToMillimeters(height), 6);
+            Assert.False(enlarged);
+        }
+
+        [Fact]
+        public void Nothing_usable_resolves_to_zero()
+        {
+            Assert.Equal(0.0, ScheduleLayoutContract.ResolveRenderedRowHeightFeet(0, false, null, out var enlarged));
+            Assert.False(enlarged);
+        }
+
+        [Fact]
+        public void The_enlargement_warning_names_both_heights()
+        {
+            var warning = ScheduleLayoutContract.RenderedRowHeightWarning(4.68, 1);
+
+            Assert.Contains("4.68 mm", warning);
+            Assert.Contains("1 mm", warning);
+            Assert.Contains("放大", warning);
+        }
     }
 }

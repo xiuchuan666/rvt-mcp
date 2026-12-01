@@ -180,5 +180,73 @@ namespace RvtMcp.Plugin.Handlers
                 .ToList();
             return names.Count == 0 ? "(none)" : string.Join(", ", names);
         }
+
+        /// <summary>
+        /// The average body row height Revit actually renders, in feet, from
+        /// <c>GetScheduleHeightsOnSheet().GetBodyRowHeights()</c>. Null when the list is missing or
+        /// holds no usable row, so the caller can fall back to the row-height override.
+        /// </summary>
+        internal static double? AverageRenderedRowHeightFeet(IList<double> bodyRowHeights)
+        {
+            if (bodyRowHeights == null) return null;
+            var sum = 0.0;
+            var count = 0;
+            foreach (var height in bodyRowHeights)
+            {
+                if (double.IsNaN(height) || double.IsInfinity(height) || height <= 0) continue;
+                sum += height;
+                count++;
+            }
+            return count == 0 ? (double?)null : sum / count;
+        }
+
+        /// <summary>
+        /// Whether the height Revit renders agrees with the height that was requested, within
+        /// <see cref="TextSizeToleranceMm"/>. Revit silently enlarges a row that is shorter than the
+        /// text it must hold, so the two values are compared before either is reported as applied.
+        /// </summary>
+        internal static bool RowHeightMatches(double renderedFeet, double requestedFeet)
+        {
+            if (renderedFeet <= 0 || requestedFeet <= 0) return false;
+            return Math.Abs(ToMillimeters(renderedFeet) - ToMillimeters(requestedFeet)) <= TextSizeToleranceMm;
+        }
+
+        /// <summary>
+        /// Row height in feet used for segment arithmetic, preferring what Revit actually renders.
+        /// A row-height override is the plan, but Revit renders a row at least as tall as the text
+        /// it holds; when the measured rows are taller than the override, the measured value wins
+        /// and <paramref name="enlarged"/> says the schedule will be taller than the override implies.
+        /// Returns 0 when neither value is usable.
+        /// </summary>
+        internal static double ResolveRenderedRowHeightFeet(double overrideRowHeightFeet, bool overrideAppliesToAllRows,
+            double? measuredRowHeightFeet, out bool enlarged)
+        {
+            enlarged = false;
+            var hasOverride = overrideAppliesToAllRows && overrideRowHeightFeet > 0;
+            var hasMeasured = measuredRowHeightFeet.HasValue && measuredRowHeightFeet.Value > 0;
+
+            if (hasOverride && hasMeasured)
+            {
+                enlarged = !RowHeightMatches(measuredRowHeightFeet.Value, overrideRowHeightFeet);
+                return enlarged ? measuredRowHeightFeet.Value : overrideRowHeightFeet;
+            }
+            if (hasOverride) return overrideRowHeightFeet;
+            if (hasMeasured) return measuredRowHeightFeet.Value;
+            return 0;
+        }
+
+        /// <summary>
+        /// The warning a caller gets when Revit renders a taller row than requested. The request is
+        /// reported as sent and the rendered height as measured, because the API readback of
+        /// <c>RowHeight</c> still echoes the request.
+        /// </summary>
+        internal static string RenderedRowHeightWarning(double renderedMm, double requestedMm)
+        {
+            return "Revit 实际渲染行高 " + FormatMm(renderedMm) + " mm，请求 " + FormatMm(requestedMm) +
+                   " mm；Revit 会按文字所需的最小行高放大。";
+        }
+
+        private static string FormatMm(double millimeters) =>
+            millimeters.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
     }
 }

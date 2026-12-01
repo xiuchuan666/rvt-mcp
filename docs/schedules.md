@@ -86,6 +86,43 @@ case the response carries a warning. An unknown column name fails the whole call
 and lists the available field names, so a typo never leaves a partial edit. The
 response returns the width, size and row height Revit actually retained.
 
+### Accepted argument shapes
+
+The MCP SDK binds arguments to the tool's declared CLR types, so a mismatched
+JSON kind used to surface as the SDK's bare `An error occurred invoking ...`
+before the tool could explain itself. These tools now take permissive parameter
+types and validate inside the tool. A wrong shape returns a failure envelope the
+agent can read:
+
+```json
+{"success":false,"error":"columnWidths 不是合法的 JSON 对象：…（columnWidths must be a JSON object containing valid JSON text.）"}
+```
+
+| Tool | Argument | Accepted |
+|---|---|---|
+| `revit_set_schedule_appearance` | `rowHeightMm`, `bodyTextSizeMm`, `headerTextSizeMm`, `titleTextSizeMm` | JSON number. Numeric text such as `"6"`, booleans and arrays are rejected, not coerced. |
+| `revit_set_schedule_appearance` | `columnWidths` | JSON object, or the same object as JSON text (`"{\"Mark\":74}"`). A non-numeric width or invalid JSON is rejected. |
+| `revit_apply_schedule_filter_sort` | `filters`, `sortGroup` | JSON array, or the same array as JSON text. |
+| `revit_apply_schedule_filter_sort` | `settings` | JSON object, or the same object as JSON text. |
+| `revit_split_schedule` | `rowCounts` | JSON array of integers only — JSON text (`"[101,101]"`) is rejected so the counts are never a string by accident. |
+| `revit_split_schedule` | `rowsPerSegment`, `segmentCount` | JSON integer. An integer-valued number such as `2.0` is accepted; `1.7`, `true` and `"3"` are rejected. |
+| `revit_split_schedule` | `merge` | JSON boolean. The text `"true"` is rejected. |
+| `revit_place_schedule_on_sheet` | `segmentIndex` | JSON integer. An integer-valued number such as `1.0` is accepted; `1.7`, `true` and `"1"` are rejected. |
+
+### Row height: requested vs rendered
+
+`RowHeight` readback echoes the requested value even when Revit renders a taller
+row because the text needs the room. After the commit the tool measures the
+actual per-row height from `GetScheduleHeightsOnSheet().GetBodyRowHeights()`
+(sum ÷ usable rows) and compares it with the request within 0.01 mm:
+
+- `rowHeightMm` in the response is the **rendered** height, not the request.
+- `rowHeightRequestedMm` echoes the request.
+- `rowHeightMeasured` is true when the response value was measured from rendered
+  rows; `rowHeightApplied` still reports whether the write itself was accepted.
+- On a mismatch the response adds a warning such as
+  `Revit 实际渲染行高 4.68 mm，请求 1 mm；Revit 会按文字所需的最小行高放大。`
+
 `revit_split_schedule` splits one schedule across sheets by body rows:
 
 ```json
@@ -96,13 +133,19 @@ response returns the width, size and row height Revit actually retained.
 
 `rowCounts` must sum to the schedule's current body row count, which the error
 message reports when it does not. With `rowsPerSegment` + `segmentCount` the last
-segment takes the remainder. `merge=true` merges every segment back into one.
+segment takes the remainder. `merge=true` merges every segment back into one, and
+the single reported segment carries `rows` = the schedule's whole body row count
+(it used to report 0).
+
 Segment heights come from `GetScheduleHeightsOnSheet()` — title + column header +
-rows × row height — and are returned per segment in mm; when the schedule has no
-uniform row height the value is derived from its rendered rows and the response
-warns that the heights are estimates. A schedule filtered by sheet cannot be
-split. The whole layout change runs in one transaction, so a failure never leaves
-a half-split schedule.
+rows × row height — and are returned per segment in mm. The row height used is the
+one Revit actually renders, so a split after `rowHeightMm=1` on 4.68 mm rows plans
+against 4.68 mm and warns that Revit enlarged the rows; planning against the
+request would under-size every segment. When the schedule has no uniform row
+height the value is derived from its rendered rows and the response warns that
+the heights are estimates. A schedule filtered by sheet cannot be split. The whole
+layout change runs in one transaction, so a failure never leaves a half-split
+schedule.
 
 `revit_place_schedule_on_sheet` takes an optional `segmentIndex` (default 0) for
 a split schedule and returns `segmentIndex` and `segmentCount`. An index beyond
@@ -110,5 +153,13 @@ the split fails and names how many segments exist. Placing the same schedule
 segment on the same sheet twice returns the existing `schedule_instance_id`
 instead of creating a duplicate.
 
-Real-model acceptance for all three tools is the project owner's: the handlers
-are covered by seam-driven unit tests, not by a Revit run.
+Real-machine acceptance for all three tools is the project owner's. These four
+defects — argument shapes failing inside the SDK, a row-height readback that
+reported the request instead of what Revit renders, `merge=true` reporting 0 rows,
+and parameter type mismatches surfacing as bare SDK exceptions — were found on
+Revit 2027.4. The seam tests had missed them because they call the handlers
+directly and bypass the SDK's argument binding, so the coverage now includes
+tool-shell tests, contract tests, and `ScheduleArgumentBindingTests`, which drives
+the tools through a real `McpClient` and asserts a readable envelope for every
+wrong shape.
+

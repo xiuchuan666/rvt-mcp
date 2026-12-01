@@ -133,18 +133,24 @@ namespace RvtMcp.Server
                 limit
             });
 
-        [McpServerTool(Name = "revit_place_schedule_on_sheet", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Place a schedule on a sheet using sheet paper coordinates in millimeters. segmentIndex picks which segment of a split schedule to place (default 0; split one first with revit_split_schedule). If that schedule's segment is already on the sheet, returns the existing schedule_instance_id instead of creating a duplicate.")]
-        public static async Task<string> PlaceScheduleOnSheet(double xMm, double yMm, long? sheetId = null, string sheetNumber = "", long? scheduleId = null, string scheduleName = "", int segmentIndex = 0)
-            => await ToolGateway.CallAsync("place_schedule_on_sheet", new
+        [McpServerTool(Name = "revit_place_schedule_on_sheet", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Place a schedule on a sheet using sheet paper coordinates in millimeters. segmentIndex picks which segment of a split schedule to place (default 0; split one first with revit_split_schedule). It is a JSON integer, not numeric text; a wrong type returns {\"success\":false,\"error\":...}. If that schedule's segment is already on the sheet, returns the existing schedule_instance_id instead of creating a duplicate.")]
+        public static async Task<string> PlaceScheduleOnSheet(double xMm, double yMm, long? sheetId = null, string sheetNumber = "", long? scheduleId = null, string scheduleName = "",
+            [System.ComponentModel.Description("Zero-based index of the split segment to place. A JSON integer, not numeric text.")] object segmentIndex = null)
+        {
+            if (!JsonShape.TryGetInteger(segmentIndex, "segmentIndex", out var parsedSegmentIndex, out var segmentIndexError))
+                return ToolGateway.Reject(segmentIndexError);
+
+            return await ToolGateway.CallAsync("place_schedule_on_sheet", new
             {
                 sheet_id = sheetId,
                 sheet_number = sheetNumber,
                 schedule_id = scheduleId,
                 schedule_name = scheduleName,
-                segmentIndex,
+                segmentIndex = parsedSegmentIndex ?? 0,
                 x_mm = xMm,
                 y_mm = yMm
             });
+        }
 
         [McpServerTool(Name = "revit_create_revision", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Create a new document revision")]
         public static async Task<string> CreateRevision(string description, string date = "", string issuedTo = "", string issuedBy = "", bool issued = false)

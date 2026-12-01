@@ -162,6 +162,7 @@ namespace RvtMcp.Plugin.Handlers
 
             var warnings = new List<string>();
             var rowHeightApplied = false;
+            double? rowHeightRequestedMm = null;
             double? rowHeightReadbackMm = null;
             double? bodyTextReadbackMm = null;
             double? headerTextReadbackMm = null;
@@ -181,6 +182,7 @@ namespace RvtMcp.Plugin.Handlers
                 {
                     if (rowHeightMm.HasValue)
                     {
+                        rowHeightRequestedMm = rowHeightMm.Value;
                         var applied = TryApplyRowHeight(schedule, rowHeightMm.Value, out var readback, out var rowWarning);
                         rowHeightApplied = applied;
                         rowHeightReadbackMm = readback;
@@ -230,6 +232,28 @@ namespace RvtMcp.Plugin.Handlers
                 }
             }
 
+            // The API readback of RowHeight echoes the request even when Revit renders a taller row
+            // because the text needs the room. Measure the rendered body rows after the commit and
+            // report that value, so a later split plans against what is really on the sheet. When the
+            // API readback already differed from the request, its warning stands and is not repeated.
+            if (rowHeightMm.HasValue && rowHeightApplied && rowHeightRequestedMm.HasValue)
+            {
+                var requestedFeet = ScheduleLayoutContract.ToFeet(rowHeightRequestedMm.Value);
+                var apiReadbackMatched = rowHeightReadbackMm.HasValue &&
+                    ScheduleLayoutContract.RowHeightMatches(ScheduleLayoutContract.ToFeet(rowHeightReadbackMm.Value), requestedFeet);
+                var renderedMm = MeasureRenderedRowHeightMm(schedule);
+                if (renderedMm.HasValue)
+                {
+                    rowHeightReadbackMm = Math.Round(renderedMm.Value, 2);
+                    if (apiReadbackMatched && !ScheduleLayoutContract.RowHeightMatches(
+                            ScheduleLayoutContract.ToFeet(renderedMm.Value), requestedFeet))
+                    {
+                        warnings.Add(ScheduleLayoutContract.RenderedRowHeightWarning(
+                            renderedMm.Value, rowHeightRequestedMm.Value));
+                    }
+                }
+            }
+
             var columns = columnTargets
                 .Select(target => new
                 {
@@ -244,6 +268,8 @@ namespace RvtMcp.Plugin.Handlers
                 schedule_id = RevitCompat.GetId(schedule.Id),
                 schedule_name = schedule.Name,
                 rowHeightMm = rowHeightReadbackMm,
+                rowHeightRequestedMm = rowHeightRequestedMm.HasValue ? Math.Round(rowHeightRequestedMm.Value, 2) : (double?)null,
+                rowHeightMeasured = rowHeightMm.HasValue && rowHeightApplied && rowHeightReadbackMm.HasValue,
                 rowHeightApplied,
                 bodyText = TextTypeReport(bodyTextTypeId, bodyTextReadbackMm),
                 headerText = TextTypeReport(headerTextTypeId, headerTextReadbackMm),
@@ -252,6 +278,27 @@ namespace RvtMcp.Plugin.Handlers
                 warnings = warnings.ToArray(),
                 error = (string)null
             });
+        }
+
+        /// <summary>
+        /// Average height Revit actually renders for one body row, in millimetres, read from
+        /// <c>GetScheduleHeightsOnSheet().GetBodyRowHeights()</c>. Null when the schedule is not on a
+        /// sheet, Revit exposes no heights, or no row is usable; callers then keep the API readback.
+        /// </summary>
+        private static double? MeasureRenderedRowHeightMm(ViewSchedule schedule)
+        {
+            try
+            {
+                var heights = schedule.GetScheduleHeightsOnSheet();
+                if (heights == null) return null;
+                var averageFeet = ScheduleLayoutContract.AverageRenderedRowHeightFeet(heights.GetBodyRowHeights());
+                if (!averageFeet.HasValue || averageFeet.Value <= 0) return null;
+                return ScheduleLayoutContract.ToMillimeters(averageFeet.Value);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static object TextTypeReport(long? typeId, double? sizeMm)

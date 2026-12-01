@@ -15,6 +15,11 @@ public class ScheduleLayoutHandlerTests
     private static readonly Lazy<Func<string, JObject>> Probe =
         new(() => HandlerProbe.Compile(ScheduleLayoutSeam.Seam, ScheduleLayoutSeam.Sources));
 
+    /// <summary>Same seam compiled as Revit 2024+, where ViewSchedule exposes the row-height override.</summary>
+    private static readonly Lazy<Func<string, JObject>> Probe2024 =
+        new(() => HandlerProbe.Compile(ScheduleLayoutSeam.Seam, ScheduleLayoutSeam.Sources,
+            new[] { "REVIT2024_OR_GREATER", "REVIT2024" }));
+
     [Fact]
     public void Appearance_applies_text_size_and_column_width_and_reads_both_back()
     {
@@ -91,6 +96,60 @@ public class ScheduleLayoutHandlerTests
     }
 
     [Fact]
+    public void Appearance_reports_the_rendered_row_height_when_revit_enlarges_the_request()
+    {
+        // Revit 2024+: RowHeight reads back the 1 mm request, but the rendered body rows are 5 mm.
+        // The response must carry the measured height and say why it is larger.
+        var result = Probe2024.Value("appearance_row_height_enlarged");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        var data = result["data"];
+        Assert.True(data.Value<bool>("rowHeightApplied"));
+        Assert.True(data.Value<bool>("rowHeightMeasured"));
+        Assert.Equal(5.0, data.Value<double>("rowHeightMm"), 2);
+        Assert.Equal(1.0, data.Value<double>("rowHeightRequestedMm"), 2);
+        var warnings = data["warnings"]!.Select(warning => warning.Value<string>()).ToArray();
+        Assert.Contains(warnings, warning => warning.Contains("实际渲染行高") && warning.Contains("放大"));
+    }
+
+    [Fact]
+    public void Appearance_does_not_warn_when_revit_renders_the_requested_row_height()
+    {
+        var result = Probe2024.Value("appearance_row_height");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        var data = result["data"];
+        Assert.Equal(5.0, data.Value<double>("rowHeightMm"), 2);
+        Assert.Empty(data["warnings"]!);
+    }
+
+    [Theory]
+    [InlineData("appearance_zero_row_height")]
+    [InlineData("appearance_negative_row_height")]
+    public void Appearance_refuses_a_row_height_that_cannot_render(string scenario)
+    {
+        // The MCP layer accepts any JSON number; a zero or negative height has to be refused with a
+        // reason instead of reaching Revit.
+        var result = Probe2024.Value(scenario);
+
+        Assert.False(result.Value<bool>("success"));
+        Assert.Contains("rowHeightMm", result.Value<string>("error"));
+        Assert.Contains("greater than zero", result.Value<string>("error"));
+        Assert.Equal(0, result.Value<int>("transactions"));
+    }
+
+    [Fact]
+    public void Appearance_refuses_a_column_width_that_is_not_a_number()
+    {
+        var result = Probe.Value("appearance_non_numeric_width");
+
+        Assert.False(result.Value<bool>("success"));
+        Assert.Contains("columnWidths['Mark']", result.Value<string>("error"));
+        Assert.Contains("must be a number", result.Value<string>("error"));
+        Assert.Equal(0, result.Value<int>("transactions"));
+    }
+
+    [Fact]
     public void Split_creates_the_requested_segments_and_reports_heights()
     {
         var result = Probe.Value("split_normal");
@@ -118,8 +177,23 @@ public class ScheduleLayoutHandlerTests
     }
 
     [Fact]
-    public void Split_refuses_row_counts_that_do_not_add_up()
+    public void Split_computes_segment_heights_from_the_rendered_row_height()
     {
+        // The override says 1 mm, but Revit renders 5 mm rows. Heights must use 5 mm, and the
+        // warning must say the split plans against the rendered height.
+        var result = Probe2024.Value("split_enlarged_row_height");
+
+        Assert.True(result.Value<bool>("success"), result.Value<string>("error"));
+        var data = result["data"];
+        Assert.Equal(5.0, data.Value<double>("rowHeightMm"), 1);
+        // 10 + 6 + 12 × 5 = 76 mm, not 10 + 6 + 12 × 1 = 28 mm.
+        Assert.Equal(76.0, data["segments"]![0].Value<double>("heightMm"), 1);
+        var warnings = data["warnings"]!.Select(warning => warning.Value<string>()).ToArray();
+        Assert.Contains(warnings, warning => warning.Contains("实际渲染行高") && warning.Contains("放大"));
+    }
+
+    [Fact]
+    public void Split_refuses_row_counts_that_do_not_add_up()    {
         var result = Probe.Value("split_mismatch");
 
         Assert.False(result.Value<bool>("success"));
@@ -149,6 +223,9 @@ public class ScheduleLayoutHandlerTests
         Assert.True(result["data"]!.Value<bool>("merged"));
         Assert.Equal(1, result["data"]!.Value<int>("segmentCount"));
         Assert.Equal(1, result.Value<int>("segments"));
+        // A merge leaves one segment holding every body row; reporting 0 rows hid that.
+        Assert.Equal(32, result["data"]!["segments"]![0].Value<int>("rows"));
+        Assert.Equal(32, result["data"]!.Value<int>("totalRows"));
     }
 
     [Fact]
@@ -161,6 +238,18 @@ public class ScheduleLayoutHandlerTests
         Assert.Equal(0, result.Value<int>("transactions"));
     }
 
+    [Theory]
+    [InlineData("split_zero_row_count", "rowCounts[0]")]
+    [InlineData("split_negative_row_count", "rowCounts[0]")]
+    [InlineData("split_empty_row_counts", "at least one segment")]
+    public void Split_refuses_row_counts_that_cannot_describe_a_segment(string scenario, string expected)
+    {
+        var result = Probe.Value(scenario);
+
+        Assert.False(result.Value<bool>("success"));
+        Assert.Contains(expected, result.Value<string>("error"));
+        Assert.Equal(0, result.Value<int>("transactions"));
+    }
     [Fact]
     public void Split_refuses_a_call_with_no_rows_or_merge()
     {
@@ -202,6 +291,16 @@ public class ScheduleLayoutHandlerTests
         var error = result.Value<string>("error");
         Assert.Contains("out of range", error);
         Assert.Contains("1 segment", error);
+        Assert.Equal(0, result.Value<int>("transactions"));
+    }
+
+    [Fact]
+    public void Place_refuses_a_negative_segment_index()
+    {
+        var result = Probe.Value("place_negative_index");
+
+        Assert.False(result.Value<bool>("success"));
+        Assert.Contains("out of range", result.Value<string>("error"));
         Assert.Equal(0, result.Value<int>("transactions"));
     }
 

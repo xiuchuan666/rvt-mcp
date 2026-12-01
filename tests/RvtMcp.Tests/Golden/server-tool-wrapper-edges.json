@@ -69,19 +69,19 @@
   },
   "revit_apply_schedule_filter_sort:bad_filters": {
     "calls": [],
-    "result": "Error: Unexpected character encountered while parsing value: n. Path '', line 0, position 0."
+    "result": "{\"success\":false,\"error\":\"filters 不是合法的 JSON 数组：Unexpected character encountered while parsing value: n. Path '', line 0, position 0.（filters must be a JSON array containing valid JSON text.）\"}"
   },
   "revit_apply_schedule_filter_sort:bad_sortGroup": {
     "calls": [],
-    "result": "Error: Unexpected character encountered while parsing value: n. Path '', line 0, position 0."
+    "result": "{\"success\":false,\"error\":\"sortGroup 不是合法的 JSON 数组：Unexpected character encountered while parsing value: n. Path '', line 0, position 0.（sortGroup must be a JSON array containing valid JSON text.）\"}"
   },
   "revit_apply_schedule_filter_sort:bad_settings": {
     "calls": [],
-    "result": "Error: Unexpected character encountered while parsing value: n. Path '', line 0, position 0."
+    "result": "{\"success\":false,\"error\":\"settings 不是合法的 JSON 对象：Unexpected character encountered while parsing value: n. Path '', line 0, position 0.（settings must be a JSON object containing valid JSON text.）\"}"
   },
   "revit_set_schedule_appearance:bad_columnWidths": {
     "calls": [],
-    "result": "Error: Unexpected character encountered while parsing value: n. Path '', line 0, position 0."
+    "result": "{\"success\":false,\"error\":\"columnWidths 不是合法的 JSON 对象：Unexpected character encountered while parsing value: n. Path '', line 0, position 0.（columnWidths must be a JSON object containing valid JSON text.）\"}"
   },
   "revit_set_titleblock_parameters:bad_parameters": {
     "calls": [

@@ -99,7 +99,7 @@
   },
   "revit_set_view_crop:bad_bounds_json": {
     "calls": [],
-    "result": "Error: Unexpected character encountered while parsing value: n. Path '', line 0, position 0."
+    "result": "{\"success\":false,\"error\":\"bounds_json 不是合法的 JSON 对象：Unexpected character encountered while parsing value: n. Path '', line 0, position 0.（bounds_json must be a JSON object containing valid JSON text.）\"}"
   },
   "revit_set_filter_overrides:colors": {
     "calls": [

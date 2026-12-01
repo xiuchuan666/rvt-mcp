@@ -102,19 +102,61 @@ namespace RvtMcp.Tests
         }
 
         [Fact]
-        public async Task Set_view_crop_parses_bounds_json()
+        public async Task Set_view_crop_sends_a_bounds_object()
         {
+            var bounds = new { min_x_mm = 0, min_y_mm = 0, min_z_mm = 0, max_x_mm = 5000, max_y_mm = 3000, max_z_mm = 0 };
             var sent = await Capture.Send(() => ViewTools.SetViewCrop(
-                1, true, false, "{\"min\":[0,0,0],\"max\":[1,1,1]}", new long[] { 9 }, 50));
+                1, true, false, bounds, null, new long[] { 9 }, 50));
 
             Assert.Equal("set_view_crop", sent.Command);
             var json = sent.Json();
             Assert.Equal(1, json.Value<long>("view_id"));
             Assert.True(json.Value<bool>("enabled"));
             Assert.False(json.Value<bool>("visible"));
-            Assert.Equal(0, json["bounds"]["min"][0].ToObject<double>());
+            Assert.Equal(5000, json["bounds"].Value<double>("max_x_mm"));
             Assert.Single(json["fit_element_ids"]);
             Assert.Equal(50, json.Value<double>("padding_mm"));
+        }
+
+        [Fact]
+        public async Task Set_view_crop_still_accepts_bounds_json_as_the_older_spelling()
+        {
+            const string json = "{\"min_x_mm\":0,\"min_y_mm\":0,\"max_x_mm\":5000,\"max_y_mm\":3000}";
+            var sent = await Capture.Send(() => ViewTools.SetViewCrop(1, null, null, null, json, null, 100));
+
+            Assert.Equal("set_view_crop", sent.Command);
+            Assert.Equal(5000, sent.Json()["bounds"].Value<double>("max_x_mm"));
+            Assert.Equal(3000, sent.Json()["bounds"].Value<double>("max_y_mm"));
+        }
+
+        [Fact]
+        public async Task Set_view_crop_answers_bad_bounds_with_a_failure_envelope()
+        {
+            var text = await ViewTools.SetViewCrop(1, null, null, "not json", null, null, 100);
+
+            var envelope = Newtonsoft.Json.Linq.JObject.Parse(text);
+            Assert.False(envelope.Value<bool>("success"));
+            Assert.Contains("bounds", envelope.Value<string>("error"));
+        }
+
+        [Fact]
+        public async Task Set_view_crop_refuses_two_different_bounds_shapes()
+        {
+            var text = await ViewTools.SetViewCrop(1, null, null,
+                new { min_x_mm = 0 }, "{\"min_x_mm\":100}", null, 100);
+
+            var envelope = Newtonsoft.Json.Linq.JObject.Parse(text);
+            Assert.False(envelope.Value<bool>("success"));
+            Assert.Contains("bounds_json", envelope.Value<string>("error"));
+        }
+
+        [Fact]
+        public async Task Set_view_crop_without_bounds_sends_none()
+        {
+            var sent = await Capture.Send(() => ViewTools.SetViewCrop(1, true, true));
+
+            Assert.Equal("set_view_crop", sent.Command);
+            Assert.Null(sent.Json()["bounds"]);
         }
 
         [Fact]

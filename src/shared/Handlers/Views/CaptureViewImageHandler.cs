@@ -28,10 +28,17 @@ namespace RvtMcp.Plugin.Handlers
             if (imageFormat != "png" && imageFormat != "jpeg")
                 return CommandResult.Fail("image_format must be 'png' or 'jpeg'.");
 
-            var outputPath = CaptureOutputPath.NormalizeOrDefault(rawOutputPath, imageFormat);
-            var pathError = CaptureOutputPath.Validate(outputPath);
-            if (pathError != null)
+            // The caller's path is resolved, not compared verbatim: a bare file name lands in the captures
+            // folder and a forward-slash path is the same path as its backslash form.
+            string outputPath;
+            if (string.IsNullOrWhiteSpace(rawOutputPath))
+            {
+                outputPath = CaptureOutputPath.NormalizeOrDefault(null, imageFormat);
+            }
+            else if (!CaptureOutputPath.TryResolve(rawOutputPath, out outputPath, out var pathError))
+            {
                 return new CommandResult { Success = false, Error = pathError, Data = new { allowed_roots = CaptureOutputPath.AllowedRoots() } };
+            }
 
             var view = viewIdParam.HasValue
                 ? doc.GetElement(RevitCompat.ToElementId(viewIdParam.Value)) as View

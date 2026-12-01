@@ -176,7 +176,7 @@
     },
     {
       "name": "revit_capture_view_image",
-      "description_hash": "sha256:9778dd39180fe3cd740edf50dfac2632860c09e6003b3d6957b4222fb8ddb254",
+      "description_hash": "sha256:71a5864be1ca0688cce9b0e8ed287dbbc4030506a51dcc13e01d2d4f22ef6e29",
       "inputSchema": {
         "properties": {
           "image_format": {
@@ -1387,7 +1387,7 @@
     },
     {
       "name": "revit_place_view_on_sheet",
-      "description_hash": "sha256:0e9622216bd325c69acc39d76824c06aa1d2e045c7c57ff08144d9d21eb6fe88",
+      "description_hash": "sha256:a3d507dc6ab0427ba43163ff22f7d3d4c89935f0cfc9563030e4d8d65b10f623",
       "inputSchema": {
         "properties": {
           "sheetId": {
@@ -1729,12 +1729,16 @@
     },
     {
       "name": "revit_set_view_crop",
-      "description_hash": "sha256:a836b19016d35e41981ead83f3191595cbe5557fa220ea80de87d8d9b4ed49a0",
+      "description_hash": "sha256:94613ce1a113841b8bbc0d9913a78485e9ce2d3b77f1eddeb98436e421380b68",
       "inputSchema": {
         "properties": {
+          "bounds": {
+            "description": "JSON object of crop bounds in mm: {min_x_mm, min_y_mm, min_z_mm, max_x_mm, max_y_mm, max_z_mm}. Accepts the object itself or the same object as JSON text.",
+            "type": "Object"
+          },
           "bounds_json": {
-            "description": "",
-            "type": "String"
+            "description": "Older spelling of bounds; prefer bounds. JSON object or the same object as JSON text.",
+            "type": "Object"
           },
           "enabled": {
             "description": "",

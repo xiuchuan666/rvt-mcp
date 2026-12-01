@@ -12,10 +12,12 @@ namespace RvtMcp.Server
         public static async Task<string> CreateView(string viewType, string level = "", string name = "")
             => await ToolGateway.CallAsync("create_view", new { viewType, level, name });
 
-        [McpServerTool(Name = "revit_place_view_on_sheet", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Place a view on a sheet. Auto-creates sheet if sheetId omitted. Params: viewId (required), sheetId (optional), sheetNumber (optional), sheetName (optional), " +
+        [McpServerTool(Name = "revit_place_view_on_sheet", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Place a view on a sheet, or move it when it is already placed there. Auto-creates sheet if sheetId omitted. Params: viewId (required), sheetId (optional), sheetNumber (optional), sheetName (optional), " +
             "xMm and yMm (optional, both or neither): viewport centre in sheet paper coordinates in mm, as revit_place_schedule_on_sheet and revit_analyze_sheet_layout use. " +
-            "Without them the viewport goes to the fixed default point (304.8, 228.6) mm, whatever the sheet size. Returns the placed centre {u, v} in mm and placement (requested or default_point). " +
-            "Example: viewId=1234, sheetNumber='A101', xMm=420, yMm=297 centres the view on an A1 sheet.")]
+            "Without them a first placement goes to the fixed default point (304.8, 228.6) mm, whatever the sheet size; an already-placed viewport stays where it is. " +
+            "When the view is already on the target sheet the viewport is moved instead of re-placed: pass xMm/yMm to move it, and read before/after sheet mm coordinates from the response (moved=true). A pinned viewport is refused with a readable error; unpin it first. " +
+            "Returns the placed centre {u, v} in mm and placement (requested, default_point, moved, or already_placed when no point was given). " +
+            "Example: viewId=1234, sheetNumber='A101', xMm=420, yMm=297 centres the view on an A1 sheet, whether it is placed there yet or not.")]
         public static async Task<string> PlaceViewOnSheet(long viewId, long? sheetId = null, string sheetNumber = "", string sheetName = "MCP Generated Sheet", double? xMm = null, double? yMm = null)
             => await ToolGateway.CallAsync("place_view_on_sheet", new { viewId, sheetId, sheetNumber, sheetName, x_mm = xMm, y_mm = yMm });
 
@@ -24,7 +26,7 @@ namespace RvtMcp.Server
             => await ToolGateway.CallAsync("analyze_sheet_layout", new { sheetNumber, sheetId, start_viewport = startViewport, max_viewports = maxViewports });
 
         [McpServerTool(Name = "revit_capture_view_image", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description(
-            "Export the active or specified view as png/jpeg (default 1600 pixels). Omit output_path to save automatically under the capture folder and return saved_path. If supplied, use a canonical Windows absolute path with backslashes inside %TEMP%, %LOCALAPPDATA%\\Bimwright\\rvt-mcp\\captures\\ or a user-allowed captureRoots folder. " +
+            "Export the active or specified view as png/jpeg (default 1600 pixels). Omit output_path to save automatically under the capture folder and return saved_path. If supplied, use a bare file name (saved under the capture folder) or an absolute path with either separator inside %TEMP%, %LOCALAPPDATA%\\Bimwright\\rvt-mcp\\captures\\ or a user-allowed captureRoots folder. " +
             "May overwrite files that Revit Undo cannot restore; back up the destination first.")]
         public static async Task<string> CaptureViewImage(
             string output_path = null,
@@ -42,28 +44,35 @@ namespace RvtMcp.Server
             });
         }
 
-        [McpServerTool(Name = "revit_set_view_crop", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Replace saved view crop settings; restore them with Revit Undo. Modify view crop: enabled, visible, explicit bounds_json (mm), or fit_element_ids with padding_mm. Params: view_id (optional, default active), enabled, visible, bounds_json, fit_element_ids, padding_mm (default 100). Call revit_survey_change_impact first and read back the result.")]
+        [McpServerTool(Name = "revit_set_view_crop", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false), System.ComponentModel.Description("Replace saved view crop settings; restore them with Revit Undo. Modify view crop: enabled, visible, explicit bounds (mm), or fit_element_ids with padding_mm. Params: view_id (optional, default active), enabled, visible, bounds, bounds_json, fit_element_ids, padding_mm (default 100). " +
+            "bounds is a JSON object {min_x_mm, min_y_mm, min_z_mm, max_x_mm, max_y_mm, max_z_mm}; a JSON string holding the same object is also accepted. bounds_json is the older spelling of the same value and is kept for existing callers. " +
+            "Omitted bounds with no fit_element_ids leaves the crop box unchanged (bounds_updated=false). Call revit_survey_change_impact first and read back the result.")]
         public static async Task<string> SetViewCrop(
             long? view_id = null, bool? enabled = null, bool? visible = null,
-            string bounds_json = null, long[] fit_element_ids = null, double padding_mm = 100)
+            [System.ComponentModel.Description("JSON object of crop bounds in mm: {min_x_mm, min_y_mm, min_z_mm, max_x_mm, max_y_mm, max_z_mm}. Accepts the object itself or the same object as JSON text.")] object bounds = null,
+            [System.ComponentModel.Description("Older spelling of bounds; prefer bounds. JSON object or the same object as JSON text.")] object bounds_json = null,
+            long[] fit_element_ids = null, double padding_mm = 100)
         {
             var blocked = ServerState.BlockIfReadOnly("set_view_crop");
             if (blocked != null) return blocked;
 
-            return await ToolGateway.CallWithParamsAsync("set_view_crop", () =>
+            if (!JsonShape.TryGetObject(bounds, "bounds", out var parsedBounds, out var boundsError))
+                return ToolGateway.Reject(boundsError);
+            if (!JsonShape.TryGetObject(bounds_json, "bounds_json", out var legacyBounds, out var legacyError))
+                return ToolGateway.Reject(legacyError);
+            if (parsedBounds != null && legacyBounds != null && !JToken.DeepEquals(parsedBounds, legacyBounds))
+                return ToolGateway.Reject("bounds and bounds_json were both supplied with different values. Pass bounds only; bounds_json is the older spelling kept for existing callers.");
+
+            var effectiveBounds = parsedBounds ?? legacyBounds;
+
+            return await ToolGateway.CallAsync("set_view_crop", new
             {
-                object boundsObj = null;
-                if (!string.IsNullOrWhiteSpace(bounds_json))
-                    boundsObj = JObject.Parse(bounds_json);
-                return new
-                {
-                    view_id,
-                    enabled,
-                    visible,
-                    bounds = boundsObj,
-                    fit_element_ids,
-                    padding_mm
-                };
+                view_id,
+                enabled,
+                visible,
+                bounds = effectiveBounds,
+                fit_element_ids,
+                padding_mm
             });
         }
 
